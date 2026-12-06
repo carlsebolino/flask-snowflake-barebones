@@ -157,6 +157,7 @@ checks. It never rebuilds a separate production artifact.
 
 ## Brand note
 
-The theme is inspired by public Grundfos visual characteristics; it is not an official design
-system. `Grundfos TheSans` is left as a font-family hook with system fallbacks. Only add licensed
-font files and official brand assets when your organization has permission to distribute them.
+The restrained navy, blue, white-space, and typography treatment is inspired by public Grundfos
+visual characteristics; it is not an official design system. CSS uses local font hooks for
+`Grundfos TheSans` and falls back to Arial/Helvetica when a licensed installation is unavailable.
+Proprietary font files and official brand assets are not distributed with this repository.

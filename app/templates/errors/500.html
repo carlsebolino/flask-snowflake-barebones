@@ -3,9 +3,9 @@
   Unexpected error · Flask Blueprint Starter
 {% endblock title %}
 {% block content %}
-  <section class="container py-5 text-center">
-    <p class="eyebrow">ERROR 500</p>
-    <h1 class="display-4 fw-bold">Something went wrong.</h1>
+  <section class="container error-page text-center">
+    <p class="error-code">500</p>
+    <h1>Something went wrong.</h1>
     <p class="lead">The problem has been recorded. Please try again in a moment.</p>
     <a class="btn btn-primary mt-3" href="{{ url_for('main.index') }}">Return home</a>
   </section>

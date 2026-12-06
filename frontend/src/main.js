@@ -1,10 +1,8 @@
-import * as bootstrap from "bootstrap";
-
 import "./styles/main.scss";
 
 const THEME_KEY = "flask-starter-theme";
-const LIGHT_THEME = "grundfos-light";
-const DARK_THEME = "grundfos-dark";
+const LIGHT_THEME = "light";
+const DARK_THEME = "dark";
 
 function preferredTheme() {
   const savedTheme = window.localStorage.getItem(THEME_KEY);
@@ -38,11 +36,4 @@ function initializeTheme() {
   });
 }
 
-function initializeBootstrap() {
-  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
-    bootstrap.Tooltip.getOrCreateInstance(element);
-  });
-}
-
 initializeTheme();
-initializeBootstrap();

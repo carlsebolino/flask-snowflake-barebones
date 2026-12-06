@@ -25,7 +25,11 @@ application-factory and blueprint organization. Preserve that architecture in ev
 - Keep source assets in `frontend/src`; never edit generated files in `app/static/dist`.
 - Import the frontend entry from `frontend/src/main.js`; let Vite fingerprint production assets.
 - Use Bootstrap components and the tokens in `frontend/src/styles/main.scss` before adding custom
-  component CSS. Maintain both `grundfos-light` and `grundfos-dark` themes.
+  component CSS. Maintain the Grundfos-inspired treatment in both Bootstrap `light` and `dark`
+  modes.
+- Keep the interface restrained and functional: clear hierarchy, generous white space, square
+  edges, and limited decoration. Avoid gradients, floating cards, fake brand marks, and generic
+  marketing-page patterns.
 - Preserve keyboard access, visible focus, semantic HTML, labels, and reduced-motion support.
 - Use plain JavaScript for small behavior. Add a framework only after an architecture decision.
 - The `Grundfos TheSans` name is a licensed-font hook. Do not add proprietary font files unless the

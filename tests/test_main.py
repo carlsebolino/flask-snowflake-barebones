@@ -12,7 +12,7 @@ def test_index_page(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Small enough to learn" in response.data
+    assert b"Application overview" in response.data
 
 
 def test_main_module_exposes_the_app_service_entrypoint():

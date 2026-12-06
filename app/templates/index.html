@@ -3,88 +3,81 @@
   Home · Flask Blueprint Starter
 {% endblock title %}
 {% block content %}
-  <section class="hero-section">
-    <div class="container py-5 py-lg-6">
-      <div class="row align-items-center g-5">
-        <div class="col-lg-7">
-          <span class="eyebrow">BEGINNER-FRIENDLY FOUNDATION</span>
-          <h1 class="display-3 fw-bold mt-3">Small enough to learn. Structured to grow.</h1>
-          <p class="lead mt-4 mb-4">
-            A Flask application factory, isolated blueprints, environment-based configuration,
-            and a modern Bootstrap frontend built by Vite.
+  <section class="page-intro">
+    <div class="container">
+      <div class="page-intro__heading">
+        <div>
+          <p class="page-context">Flask service starter</p>
+          <h1>Application overview</h1>
+          <p class="page-intro__copy">
+            A reference implementation for small Flask services deployed to Azure App Service.
           </p>
-          <div class="d-flex flex-column flex-sm-row gap-3">
-            <a class="btn btn-primary btn-lg" href="#architecture">Explore the structure</a>
-            <a class="btn btn-outline-primary btn-lg"
-               href="{{ url_for('main.health') }}">Check the API</a>
-          </div>
         </div>
-        <div class="col-lg-5">
-          <div class="status-panel shadow-sm">
-            <div class="d-flex align-items-center justify-content-between mb-4">
-              <h2 class="h5 mb-0">Project status</h2>
-              <span class="badge text-bg-success">Ready</span>
-            </div>
-            <dl class="status-list mb-0">
-              <div>
-                <dt>Backend</dt>
-                <dd>
-                  Flask blueprints
-                </dd>
-              </div>
-              <div>
-                <dt>Frontend</dt>
-                <dd>
-                  Bootstrap + Vite
-                </dd>
-              </div>
-              <div>
-                <dt>Quality</dt>
-                <dd>
-                  Ruff + Prettier
-                </dd>
-              </div>
-              <div>
-                <dt>Delivery</dt>
-                <dd>
-                  Azure App Service
-                </dd>
-              </div>
-            </dl>
-          </div>
+        <div class="environment-label">
+          <span class="environment-label__indicator" aria-hidden="true"></span>
+          Development setup
         </div>
       </div>
+      <dl class="summary-grid">
+        <div class="summary-grid__item">
+          <dt>Structure</dt>
+          <dd>
+            Application factory and blueprints
+          </dd>
+        </div>
+        <div class="summary-grid__item">
+          <dt>Local server</dt>
+          <dd>
+            Port 5001
+          </dd>
+        </div>
+        <div class="summary-grid__item">
+          <dt>Release</dt>
+          <dd>
+            Staging slot, then swap
+          </dd>
+        </div>
+      </dl>
     </div>
   </section>
-  <section id="architecture" class="py-5 py-lg-6">
+  <section class="content-section">
     <div class="container">
-      <div class="section-heading mb-5">
-        <span class="eyebrow">ARCHITECTURE</span>
-        <h2 class="display-6 fw-bold mt-2">Each concern has one home</h2>
-      </div>
-      <div class="row g-4">
-        <div class="col-md-4">
-          <article class="feature-card h-100">
-            <span class="feature-number">01</span>
-            <h3 class="h4 mt-4">Blueprints</h3>
-            <p>Routes are grouped by feature, so a new area can be added without growing one file.</p>
-          </article>
+      <div class="row g-5">
+        <div class="col-lg-8">
+          <h2 class="section-title">Included in this setup</h2>
+          <div class="implementation-list">
+            <article class="implementation-row">
+              <h3>Web application</h3>
+              <p>Flask application factory with feature-based blueprints and shared error handling.</p>
+            </article>
+            <article class="implementation-row">
+              <h3>User interface</h3>
+              <p>Server-rendered Jinja templates with Bootstrap components compiled by Vite.</p>
+            </article>
+            <article class="implementation-row">
+              <h3>Quality</h3>
+              <p>Python, Jinja, JavaScript, and SCSS checks shared by VS Code and Azure Pipelines.</p>
+            </article>
+            <article class="implementation-row">
+              <h3>Release</h3>
+              <p>
+                One artifact from <code>dev</code>, verified in staging, then swapped to production.
+              </p>
+            </article>
+          </div>
         </div>
-        <div class="col-md-4">
-          <article class="feature-card h-100">
-            <span class="feature-number">02</span>
-            <h3 class="h4 mt-4">Configuration</h3>
-            <p>
-              Local values come from <code>.env</code>; deployed secrets stay in App Service settings.
-            </p>
-          </article>
-        </div>
-        <div class="col-md-4">
-          <article class="feature-card h-100">
-            <span class="feature-number">03</span>
-            <h3 class="h4 mt-4">Quality gates</h3>
-            <p>The same checks run in VS Code, on a developer laptop, and for every pull request.</p>
-          </article>
+        <div class="col-lg-4">
+          <aside class="workflow-panel" aria-labelledby="workflow-title">
+            <h2 id="workflow-title" class="section-title">Local workflow</h2>
+            <ol class="workflow-list">
+              <li>
+                Start Vite with <code>npm run dev</code>.
+              </li>
+              <li>Start Flask with the documented development command.</li>
+              <li>Run the shared quality task before opening a pull request.</li>
+            </ol>
+            <a class="service-link" href="{{ url_for('main.health') }}">Open service health</a>
+          </aside>
         </div>
       </div>
     </div>

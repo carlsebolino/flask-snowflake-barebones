@@ -3,9 +3,9 @@
   Page not found · Flask Blueprint Starter
 {% endblock title %}
 {% block content %}
-  <section class="container py-5 text-center">
-    <p class="eyebrow">ERROR 404</p>
-    <h1 class="display-4 fw-bold">That page is not here.</h1>
+  <section class="container error-page text-center">
+    <p class="error-code">404</p>
+    <h1>That page is not here.</h1>
     <p class="lead">The link may be old, or the address may have been typed incorrectly.</p>
     <a class="btn btn-primary mt-3" href="{{ url_for('main.index') }}">Return home</a>
   </section>
