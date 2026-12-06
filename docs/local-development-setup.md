@@ -151,6 +151,13 @@ finish without a red error message. They check formatting, tests, and the produc
 Jinja templates are the `.html` files under `app/templates`. The recommended VS Code extension
 formats them when you save. You can also select **Terminal → Run Task → Format: Jinja templates**.
 
+For save formatting to work, open the `flask-snowflake-barebones` folder itself in VS Code, not the
+parent `dev_env` folder. Install the extensions VS Code recommends, then run **Developer: Reload
+Window** once. Open a file such as `app/templates/index.html` and look at the lower-right corner: the
+language must say **Jinja HTML**, and the formatter status should show **djLint**. If it says
+**HTML**, click it and select **Jinja HTML**. Saving the template will then format it automatically;
+`Shift+Alt+F` formats it immediately.
+
 The formatter only changes spacing and layout; it does not change what the page is intended to do.
 The **Quality: templates** task performs two checks:
 

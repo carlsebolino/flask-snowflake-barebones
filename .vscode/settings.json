@@ -7,7 +7,7 @@
   "editor.formatOnSave": true,
   "eslint.useFlatConfig": true,
   "files.associations": {
-    "app/templates/**/*.html": "jinja-html"
+    "**/app/templates/**/*.html": "jinja-html"
   },
   "[css]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -26,7 +26,15 @@
   },
   "[jinja-html]": {
     "editor.formatOnSave": true,
-    "editor.defaultFormatter": "monosans.djlint"
+    "editor.defaultFormatter": "monosans.djlint",
+    "djlint.enableLinting": true,
+    "djlint.profile": "jinja"
+  },
+  "[jinja]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "monosans.djlint",
+    "djlint.enableLinting": true,
+    "djlint.profile": "jinja"
   },
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff"

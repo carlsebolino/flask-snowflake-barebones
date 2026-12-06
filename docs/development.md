@@ -32,10 +32,19 @@ python -m djlint app/templates --check
 python -m djlint app/templates --lint
 ```
 
-VS Code associates `app/templates/**/*.html` with `jinja-html`, recommends the djLint extension, and
-uses djLint as that language's default formatter. Developers can use **Format Document**, format on
-save, or the **Format: Jinja templates** task. The **Quality: templates** task and Azure validation
-pipeline use the same `--check` and `--lint` commands.
+VS Code associates every HTML file under `app/templates` with the `Jinja HTML` language mode,
+recommends the djLint extension, and uses djLint as that language's default formatter. Plain HTML
+outside the templates folder continues to use Prettier.
+
+Open `flask-snowflake-barebones` itself as the VS Code folder. If you open its parent `dev_env`
+folder instead, this repository's `.vscode/settings.json` is not applied automatically. After
+installing the recommended extensions, run **Developer: Reload Window** once. When a template is
+open, the lower-right language indicator should say **Jinja HTML**, and the status bar should show
+**djLint**. If it says **HTML**, click the language indicator and choose **Jinja HTML**.
+
+Developers can use **Format Document** (`Shift+Alt+F`), format on save, or the **Format: Jinja
+templates** task. The **Quality: templates** task and Azure validation pipeline use the same
+`--check` and `--lint` commands.
 
 ## Shared VS Code behavior
 
