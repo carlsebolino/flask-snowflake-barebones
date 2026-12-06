@@ -1,0 +1,154 @@
+# Flask Blueprint Starter
+
+A small Flask application that is comfortable for a beginner today and has clear extension points
+for a larger team tomorrow. It follows Miguel Grinberg's application-factory and blueprint pattern,
+uses environment-based configuration, and builds a Bootstrap frontend with Vite.
+
+**New to development?** Start with the step-by-step
+[local development setup guide](docs/local-development-setup.md). It explains every action in plain
+language and includes common fixes.
+
+## What is included
+
+- Flask application factory with `main` and `errors` blueprints
+- Miguel Grinberg-style root `config.py`, `.env` loading, and `.env.example`
+- Bootstrap customized with Grundfos-inspired colors, type, spacing, and light/dark themes
+- Vite development server and fingerprinted production assets
+- Ruff, djLint, ESLint, Stylelint, Prettier, pytest, pip-audit, and npm audit
+- Shared VS Code recommendations, settings, debugger, and quality tasks
+- Azure Pipelines quality gates and App Service slot deployment
+- Azure Repos pull-request and branch-policy setup instructions
+- Repository-wide GitHub Copilot instructions
+
+## First setup on Windows
+
+Install these tools first:
+
+- [Python 3.12](https://www.python.org/downloads/)
+- [Node.js 22 LTS](https://nodejs.org/)
+- [Visual Studio Code](https://code.visualstudio.com/)
+- Git
+
+The committed `.python-version` and `.nvmrc` record the shared Python and Node major versions for
+developers who use version managers.
+
+Then open this folder in VS Code and accept the recommended extensions. In a PowerShell terminal:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+npm install
+```
+
+Generate a local secret with the following command, then paste the result after `SECRET_KEY=` in
+`.env`:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+`package-lock.json` is committed after the first dependency install so every developer and the
+pipeline receives the same frontend dependency graph.
+
+## Run the application
+
+Vite and Flask run together during development. Start each command in its own VS Code terminal.
+
+Terminal 1:
+
+```powershell
+npm run dev
+```
+
+Terminal 2:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+flask --debug --app main:app run
+```
+
+Open <http://127.0.0.1:5000>. Vite serves frontend assets with hot reload on port 5173, while Flask
+renders the Jinja pages. The health endpoint is <http://127.0.0.1:5000/health>.
+
+If PowerShell does not allow activation, call `.\.venv\Scripts\python.exe` in place of `python`;
+changing the machine-wide execution policy is not required.
+
+## Production-like local run
+
+Build versioned static assets, then remove or blank `VITE_DEV_SERVER_URL` in `.env`:
+
+```powershell
+npm run build
+flask --app main:app run
+```
+
+The generated `app/static/dist` directory is intentionally ignored because CI rebuilds it.
+
+Gunicorn 23 is installed from `requirements.txt` for the Linux Azure App Service environment. The
+pipeline starts the deployed application with:
+
+```text
+gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
+```
+
+Use the Flask command above for local Windows development; Gunicorn is the deployment server.
+
+## Quality checks
+
+Run all checks from VS Code with **Terminal → Run Task → Quality: all checks**, or run them directly:
+
+```powershell
+python -m ruff check .
+python -m ruff format --check .
+python -m djlint app/templates --check
+python -m djlint app/templates --lint
+python -m pytest --cov=app --cov-report=term-missing
+npm run check
+python -m pip_audit -r requirements.txt
+npm audit --audit-level=high
+```
+
+To fix safe formatting issues:
+
+```powershell
+python -m ruff check --fix .
+python -m ruff format .
+python -m djlint app/templates --reformat
+npm run format
+```
+
+Jinja HTML is handled by djLint rather than Prettier. VS Code formats template files on save, and
+**Terminal → Run Task → Format: Jinja templates** formats the entire `app/templates` directory. The
+`--check` and `--lint` commands above run locally and in every Azure pull-request validation build.
+
+## Project map
+
+```text
+app/
+├── __init__.py          # create_app and blueprint registration
+├── main/                # example product-area blueprint
+├── errors/              # application-wide error blueprint
+├── templates/           # Jinja templates
+├── static/dist/         # generated Vite build, not hand-edited
+└── vite.py              # Vite dev server / manifest bridge
+frontend/src/
+├── main.js              # frontend entry and small UI behaviors
+└── styles/main.scss     # Bootstrap and Grundfos-inspired design tokens
+tests/                   # pytest tests using the app factory
+config.py                # environment-backed configuration
+main.py                  # Flask and Gunicorn entry point (`main:app`)
+azure-pipelines.yml      # validation, packaging, and deployments
+```
+
+Read the [local development setup](docs/local-development-setup.md),
+[architecture and scaling](docs/architecture.md), [development and quality](docs/development.md), and
+[Azure DevOps setup](docs/azure-devops.md) before extending or deploying the application.
+
+## Brand note
+
+The theme is inspired by public Grundfos visual characteristics; it is not an official design
+system. `Grundfos TheSans` is left as a font-family hook with system fallbacks. Only add licensed
+font files and official brand assets when your organization has permission to distribute them.

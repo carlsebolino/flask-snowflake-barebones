@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "charliermarsh.ruff",
+    "davidanson.vscode-markdownlint",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "monosans.djlint",
+    "ms-azuretools.vscode-azureappservice",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "stylelint.vscode-stylelint",
+    "wholroyd.jinja"
+  ]
+}

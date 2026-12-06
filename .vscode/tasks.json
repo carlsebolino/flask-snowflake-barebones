@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Development: start app",
+      "dependsOn": ["Development: Vite", "Development: Flask"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Development: Vite",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "group": "development",
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Development: Flask",
+      "type": "shell",
+      "command": ".venv\\Scripts\\flask.exe --debug --app main:app run",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "group": "development",
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Quality: all checks",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Quality: Python", "Quality: templates", "Quality: frontend"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Quality: Python",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m ruff check .; if ($LASTEXITCODE -eq 0) { .venv\\Scripts\\python -m ruff format --check . }; if ($LASTEXITCODE -eq 0) { .venv\\Scripts\\python -m pytest --cov=app --cov-report=term-missing }",
+      "problemMatcher": []
+    },
+    {
+      "label": "Quality: templates",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m djlint app/templates --check; if ($LASTEXITCODE -eq 0) { .venv\\Scripts\\python -m djlint app/templates --lint }",
+      "problemMatcher": []
+    },
+    {
+      "label": "Format: Jinja templates",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m djlint app/templates --reformat",
+      "problemMatcher": []
+    },
+    {
+      "label": "Quality: frontend",
+      "type": "npm",
+      "script": "check",
+      "problemMatcher": []
+    }
+  ]
+}

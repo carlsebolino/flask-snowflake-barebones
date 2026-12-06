@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Local configuration and logs
+.env
+logs/
+
+# Frontend
+node_modules/
+app/static/dist/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+

@@ -1,0 +1,42 @@
+# GitHub Copilot instructions
+
+This repository is a beginner-friendly Flask application that follows Miguel Grinberg's
+application-factory and blueprint organization. Preserve that architecture in every suggestion.
+
+## Architecture rules
+
+- Create the Flask app only in `app.create_app`; never introduce a module-level app inside a
+  blueprint.
+- Keep `main.py` as the thin WSGI entry point exposing `main:app`. Use
+  `flask --debug --app main:app run` for development and Gunicorn for Azure App Service.
+- Put each product area in `app/<feature>/` with a Blueprint declared in `__init__.py`, routes in
+  `routes.py`, and feature-specific forms, models, or services in separate modules.
+- Register every blueprint in `app/__init__.py`. Use `url_for("blueprint.endpoint")` in templates.
+- Read configuration from environment variables in root `config.py`. Add a safe example to
+  `.env.example`, never commit secrets, and never call `load_dotenv` from feature modules.
+- Keep route handlers thin. Move reusable business logic into service modules and external-system
+  code into adapters.
+- Add or update pytest coverage for behavior changes. Tests must use the application factory.
+
+## Frontend rules
+
+- Keep source assets in `frontend/src`; never edit generated files in `app/static/dist`.
+- Import the frontend entry from `frontend/src/main.js`; let Vite fingerprint production assets.
+- Use Bootstrap components and the tokens in `frontend/src/styles/main.scss` before adding custom
+  component CSS. Maintain both `grundfos-light` and `grundfos-dark` themes.
+- Preserve keyboard access, visible focus, semantic HTML, labels, and reduced-motion support.
+- Use plain JavaScript for small behavior. Add a framework only after an architecture decision.
+- The `Grundfos TheSans` name is a licensed-font hook. Do not add proprietary font files unless the
+  project has permission to distribute them.
+
+## Quality and delivery rules
+
+- Before proposing completion, run `ruff check .`, `ruff format --check .`, both djLint checks,
+  `pytest --cov=app`, and `npm run check`.
+- Format Python with Ruff, Jinja with djLint, and JS/SCSS/JSON/Markdown/YAML with Prettier.
+- Keep Azure deployment branch mapping unchanged: `dev` to the `staging` App Service slot and
+  `main` to production. Pull requests are required for both protected branches.
+- Keep Web App and resource-group names in the `flask-app-shared` variable group and secrets in App
+  Service settings. The service-connection name is the one intentional non-secret YAML identifier.
+- Update the relevant file under `docs/` whenever structure, local commands, configuration, or
+  deployment behavior changes.

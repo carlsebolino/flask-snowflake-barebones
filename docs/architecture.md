@@ -1,0 +1,93 @@
+# Architecture and scaling
+
+## Why the application is arranged this way
+
+`main.py` is deliberately tiny. It imports `create_app()` from `app/__init__.py`, which constructs one
+Flask instance, loads a configuration class, registers blueprints, and installs template helpers.
+This is the application-factory pattern used in Miguel Grinberg's Flask examples. It lets tests make
+isolated app instances and prevents feature modules from depending on a global application object.
+
+Each product area is a blueprint. Today `main` owns the landing page and health endpoint, while
+`errors` owns shared HTTP error handlers. As the product grows, add sibling packages instead of
+adding unrelated routes to `main`.
+
+```text
+request
+  -> create_app()
+      -> configuration
+      -> main blueprint
+      -> errors blueprint
+      -> Vite/Jinja helpers
+  -> route
+  -> service (when business logic is needed)
+  -> adapter (when an external system is needed)
+```
+
+## Add a feature blueprint
+
+For an `accounts` area, create the following files:
+
+```text
+app/accounts/
+├── __init__.py
+├── routes.py
+├── services.py       # add only when there is reusable business logic
+└── forms.py          # add only when forms exist
+app/templates/accounts/
+└── index.html
+tests/
+└── test_accounts.py
+```
+
+Declare `bp = Blueprint("accounts", __name__, url_prefix="/accounts")` in the package's
+`__init__.py`, import its routes at the bottom of that file, and register it in `create_app()`. Refer
+to endpoints as `url_for("accounts.index")`. This keeps route names explicit across packages.
+
+## Configuration and secrets
+
+Root `config.py` follows a single flow:
+
+1. Resolve the repository root.
+2. Load `.env` for local development with `python-dotenv`.
+3. Read values from `os.environ` into a configuration class.
+4. Pass that class to `app.config.from_object()` inside the factory.
+
+The process environment wins over `.env`, so Azure App Service settings override local defaults.
+`.env.example` documents names but contains no usable secret. `.env` is ignored by Git. Production
+startup fails if the placeholder secret remains.
+
+When configuration grows, add explicit keys to `Config` and `.env.example`. Keep access through
+`current_app.config` inside request code. Do not call `load_dotenv` from blueprints and do not read
+environment variables throughout the codebase; one configuration boundary is easier to test.
+
+## Add Flask extensions
+
+When the app needs SQLAlchemy, Flask-Migrate, login handling, caching, or similar extensions:
+
+1. Create `app/extensions.py`.
+2. Construct extensions there without an app, for example `db = SQLAlchemy()`.
+3. Call `db.init_app(app)` in `create_app()`.
+4. Import the extension instance—not the Flask app—from feature modules.
+
+This preserves the factory and supports multiple test instances.
+
+## Frontend boundary
+
+Vite treats `frontend/src/main.js` as the only entry point. It imports Bootstrap JavaScript and the
+Sass theme. During development, Flask points at the Vite server. During build, Vite writes hashed
+assets plus `.vite/manifest.json` under `app/static/dist`; `app/vite.py` resolves those hashes for
+Jinja.
+
+Change global brand tokens in `frontend/src/styles/main.scss`. Prefer Bootstrap utilities and
+components for feature layouts. If a feature needs substantial CSS or JavaScript, give it a module
+inside `frontend/src/components` and import that module from the entry point. Introduce a frontend
+framework only after the team records why the additional lifecycle and bundle cost are justified.
+
+## Growth checkpoints
+
+- Add a service layer when route handlers start making decisions rather than translating HTTP.
+- Add adapter interfaces before integrating Snowflake, queues, email, or third-party APIs.
+- Add a database migration tool before the first persistent schema reaches a shared environment.
+- Split pipeline templates only after more than one application consumes the same steps.
+- Replace in-process work with a queue when a request would otherwise wait on slow or retryable work.
+- Add structured logging and telemetry before production traffic, keeping credentials in App Service.

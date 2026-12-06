@@ -1,0 +1,7 @@
+.venv/
+node_modules/
+app/static/dist/
+app/templates/
+package-lock.json
+*.py
+

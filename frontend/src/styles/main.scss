@@ -1,0 +1,191 @@
+@use "sass:map";
+
+// Grundfos-inspired design tokens. The actual Grundfos typeface is proprietary;
+// teams with a valid license can load it before these fallbacks.
+$grundfos-blue: #0068b4;
+$grundfos-dark-blue: #003b5c;
+$grundfos-cyan: #00a9ce;
+$grundfos-green: #00843d;
+$grundfos-red: #c8102e;
+$grundfos-yellow: #f2a900;
+$grundfos-ink: #071d2b;
+$grundfos-steel: #54585a;
+$grundfos-mist: #f3f7f9;
+
+$font-family-sans-serif: "Grundfos TheSans", "Arial", sans-serif;
+$primary: $grundfos-blue;
+$secondary: $grundfos-steel;
+$success: $grundfos-green;
+$info: $grundfos-cyan;
+$warning: $grundfos-yellow;
+$danger: $grundfos-red;
+$light: $grundfos-mist;
+$dark: $grundfos-ink;
+$border-radius: 0.25rem;
+$border-radius-lg: 0.375rem;
+$spacer: 1rem;
+$spacers: (
+  0: 0,
+  1: $spacer * 0.25,
+  2: $spacer * 0.5,
+  3: $spacer,
+  4: $spacer * 1.5,
+  5: $spacer * 3,
+  6: $spacer * 4.5,
+);
+
+@import "bootstrap/scss/bootstrap";
+
+:root,
+[data-bs-theme="grundfos-light"] {
+  color-scheme: light;
+
+  --bs-body-color: #{$grundfos-ink};
+  --bs-body-bg: #fff;
+  --bs-secondary-bg: #{$grundfos-mist};
+  --bs-border-color: #d8e1e6;
+  --app-navbar-bg: #{$grundfos-dark-blue};
+  --app-panel-bg: #fff;
+  --app-panel-shadow: rgb(7 29 43 / 10%);
+  --app-muted: #536975;
+}
+
+[data-bs-theme="grundfos-dark"] {
+  color-scheme: dark;
+
+  --bs-body-color: #eef6fa;
+  --bs-body-bg: #071d2b;
+  --bs-secondary-bg: #0d2a3b;
+  --bs-border-color: #315064;
+  --bs-link-color: #67c9f0;
+  --bs-link-hover-color: #a8e3f8;
+  --app-navbar-bg: #03141f;
+  --app-panel-bg: #0d2a3b;
+  --app-panel-shadow: rgb(0 0 0 / 25%);
+  --app-muted: #b8cad4;
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background-color: var(--bs-body-bg);
+  letter-spacing: 0.01em;
+}
+
+main {
+  flex: 1;
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+.app-navbar {
+  background: var(--app-navbar-bg);
+  border-bottom: 0.25rem solid $grundfos-cyan;
+}
+
+.brand-mark {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: $grundfos-cyan;
+  color: $grundfos-ink;
+  font-weight: 800;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1100;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: $grundfos-ink;
+}
+
+.hero-section {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 90% 10%, rgb(0 169 206 / 18%), transparent 28rem),
+    linear-gradient(145deg, var(--bs-secondary-bg), var(--bs-body-bg));
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.eyebrow {
+  color: $grundfos-blue;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+[data-bs-theme="grundfos-dark"] .eyebrow {
+  color: $grundfos-cyan;
+}
+
+.status-panel,
+.feature-card {
+  border: 1px solid var(--bs-border-color);
+  border-radius: $border-radius-lg;
+  background: var(--app-panel-bg);
+}
+
+.status-panel {
+  padding: map.get($spacers, 4);
+  box-shadow: 0 1rem 2.5rem var(--app-panel-shadow);
+}
+
+.status-list > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--bs-border-color);
+  gap: 1rem;
+}
+
+.status-list dt,
+.status-list dd {
+  margin: 0;
+}
+
+.status-list dd {
+  color: var(--app-muted);
+  text-align: right;
+}
+
+.feature-card {
+  padding: map.get($spacers, 4);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-0.25rem);
+  border-color: $grundfos-cyan;
+}
+
+.feature-number {
+  color: $grundfos-blue;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.feature-card p {
+  color: var(--app-muted);
+}
+
+footer {
+  color: var(--app-muted);
+  background: var(--bs-secondary-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-card {
+    transition: none;
+  }
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="grundfos-light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A scalable Flask blueprint starter.">
+    <title>
+      {% block title %}
+        Flask Blueprint Starter
+      {% endblock title %}
+    </title>
+    {% for stylesheet in vite_styles("src/main.js") %}
+      <link rel="stylesheet" href="{{ stylesheet }}">
+    {% endfor %}
+  </head>
+  <body>
+    <a class="visually-hidden-focusable skip-link" href="#main-content">Skip to content</a>
+    <nav class="navbar navbar-expand-lg navbar-dark app-navbar"
+         aria-label="Main navigation">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2"
+           href="{{ url_for('main.index') }}">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>Flask Starter</span>
+        </a>
+        <button class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#primary-navigation"
+                aria-controls="primary-navigation"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div id="primary-navigation" class="collapse navbar-collapse">
+          <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+            <li class="nav-item">
+              <a class="nav-link active" href="{{ url_for('main.index') }}">Home</a>
+            </li>
+            <li class="nav-item">
+              <button class="btn btn-sm btn-outline-light theme-toggle"
+                      type="button"
+                      data-theme-toggle
+                      aria-pressed="false">Dark theme</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <main id="main-content">
+      {% block content %}
+      {% endblock content %}
+    </main>
+    <footer class="border-top py-4 mt-auto">
+      <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+        <span>Flask + Bootstrap + Vite</span>
+        <a href="{{ url_for('main.health') }}">Health check</a>
+      </div>
+    </footer>
+    {% if config.VITE_DEV_SERVER_URL %}
+      <script type="module" src="{{ vite_asset('@vite/client') }}"></script>
+    {% endif %}
+    <script type="module" src="{{ vite_asset('src/main.js') }}"></script>
+  </body>
+</html>

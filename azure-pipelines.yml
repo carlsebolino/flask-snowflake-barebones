@@ -1,0 +1,194 @@
+trigger:
+  batch: true
+  branches:
+    include:
+      - dev
+      - main
+
+# Azure Repos does not support YAML PR triggers. Configure this pipeline as a
+# required Build validation policy on dev and main; see docs/azure-devops.md.
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: flask-app-shared
+  - name: pythonVersion
+    value: "3.12"
+  - name: nodeVersion
+    value: "22.x"
+  - name: artifactName
+    value: webapp
+
+stages:
+  - stage: Quality
+    displayName: Validate and test
+    jobs:
+      - job: Checks
+        displayName: Code quality and dependency checks
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: UsePythonVersion@0
+            displayName: Use Python $(pythonVersion)
+            inputs:
+              versionSpec: $(pythonVersion)
+
+          - task: NodeTool@0
+            displayName: Use Node.js $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - bash: |
+              if [[ "$PR_TARGET_BRANCH" == "refs/heads/main" ]] && \
+                 [[ "$PR_SOURCE_BRANCH" != "refs/heads/dev" ]]; then
+                echo "Pull requests to main must come from dev."
+                exit 1
+              fi
+            displayName: Enforce dev to main promotion
+            env:
+              PR_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
+              PR_TARGET_BRANCH: $(System.PullRequest.TargetBranch)
+
+          - bash: |
+              python -m pip install --upgrade pip
+              python -m pip install -r requirements-dev.txt
+            displayName: Install Python dependencies
+
+          - bash: |
+              npm ci
+            displayName: Install frontend dependencies
+
+          - bash: |
+              python -m ruff check .
+              python -m ruff format --check .
+            displayName: Lint and format-check Python
+
+          - bash: |
+              python -m djlint app/templates --check
+              python -m djlint app/templates --lint
+            displayName: Lint and format-check Jinja templates
+
+          - bash: |
+              python -m pytest --cov=app --cov-report=term-missing
+            displayName: Run tests
+
+          - bash: |
+              npm run check
+            displayName: Lint, format-check, and build frontend
+
+          - bash: |
+              python -m pip_audit -r requirements.txt
+              npm audit --audit-level=high
+            displayName: Audit dependencies
+
+  - stage: Package
+    displayName: Package web application
+    dependsOn: Quality
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Archive
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: NodeTool@0
+            displayName: Use Node.js $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - bash: |
+              npm ci
+              npm run build
+            displayName: Build production frontend
+
+          - task: CopyFiles@2
+            displayName: Stage deployable files
+            inputs:
+              SourceFolder: $(Build.SourcesDirectory)
+              Contents: |
+                app/**
+                !app/**/__pycache__/**
+                !app/**/*.pyc
+                config.py
+                main.py
+                requirements.txt
+              TargetFolder: $(Build.ArtifactStagingDirectory)/package
+
+          - task: ArchiveFiles@2
+            displayName: Create deployment archive
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/package
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/$(artifactName).zip
+              replaceExistingArchive: true
+
+          - publish: $(Build.ArtifactStagingDirectory)/$(artifactName).zip
+            displayName: Publish deployment artifact
+            artifact: $(artifactName)
+
+  - stage: DeployDevelopment
+    displayName: Deploy dev to staging slot
+    dependsOn: Package
+    condition: >-
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+      )
+    jobs:
+      - deployment: DeployStagingSlot
+        displayName: Deploy staging slot
+        environment: flask-development
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: $(artifactName)
+
+                - task: AzureWebApp@1
+                  displayName: Deploy to App Service staging slot
+                  inputs:
+                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                    appType: webAppLinux
+                    appName: $(azureWebAppName)
+                    deployToSlotOrASE: true
+                    resourceGroupName: $(azureResourceGroup)
+                    slotName: staging
+                    package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
+                    startUpCommand: >-
+                      gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
+
+  - stage: DeployProduction
+    displayName: Deploy main to production
+    dependsOn: Package
+    condition: >-
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    jobs:
+      - deployment: DeployProduction
+        displayName: Deploy production slot
+        environment: flask-production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: $(artifactName)
+
+                - task: AzureWebApp@1
+                  displayName: Deploy to App Service production
+                  inputs:
+                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                    appType: webAppLinux
+                    appName: $(azureWebAppName)
+                    package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
+                    startUpCommand: >-
+                      gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app

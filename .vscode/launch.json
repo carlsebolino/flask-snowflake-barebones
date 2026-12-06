@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flask: development server",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "flask",
+      "args": ["--debug", "--app", "main:app", "run"],
+      "jinja": true,
+      "justMyCode": true
+    }
+  ]
+}
