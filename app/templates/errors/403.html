@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}
+  Access denied · Flask Blueprint Starter
+{% endblock title %}
+{% block content %}
+  <section class="container error-page text-center">
+    <p class="error-code">403</p>
+    <h1>You do not have access to this page.</h1>
+    <p class="lead">Your account is signed in, but it does not have the required permission.</p>
+    <a class="btn btn-primary mt-3" href="{{ url_for('main.index') }}">Return home</a>
+  </section>
+{% endblock content %}

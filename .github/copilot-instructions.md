@@ -27,6 +27,9 @@ repository-wide instructions here without supporting agent instruction files.
   user-store, or query behavior.
 - Never serialize or log OAuth access tokens, refresh tokens, or client secrets. Keep tokens on the
   server-side user model, validate expiry before Snowflake use, and pass SQL values as parameters.
+- Use `permission_required` for optional route authorization. Keep enforcement disabled unless its
+  explicit setting is enabled, require Entra when it is enabled, derive permissions from direct and
+  inherited roles, and test anonymous, allowed, and denied behavior for protected routes.
 
 ## Frontend rules
 

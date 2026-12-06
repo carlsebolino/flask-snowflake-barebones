@@ -28,7 +28,8 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 - Azure Pipelines quality gates, one `dev` artifact, and App Service slot-swap promotion
 - Azure Repos pull-request and branch-policy setup instructions
 - Repository-wide GitHub Copilot instructions
-- Optional Microsoft Entra ID authentication and Snowflake OAuth client, disabled by default
+- Optional Microsoft Entra ID authentication, route permissions, and Snowflake OAuth client,
+  disabled by default
 
 ## First setup on Windows
 
@@ -145,6 +146,7 @@ app/
 ├── __init__.py          # create_app and blueprint registration
 ├── main/                # example product-area blueprint
 ├── errors/              # application-wide error blueprint
+├── plugins/             # optional Entra permissions and Snowflake OAuth integrations
 ├── templates/           # Jinja templates
 ├── static/dist/         # generated Vite build, not hand-edited
 └── vite.py              # Vite dev server / manifest bridge

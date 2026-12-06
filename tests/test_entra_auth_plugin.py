@@ -20,6 +20,9 @@ class EntraTestConfig(TestConfig):
     ENTRA_CLIENT_ID = "example-client"
     ENTRA_CLIENT_SECRET = "not-a-real-secret"
     ENTRA_ROLE_HIERARCHY = '{"Admin":["Developer","Reader"],"Developer":"Reader"}'
+    ENTRA_ROLE_PERMISSIONS = (
+        '{"Reader":"dashboard.view","Developer":["reports.export","snowflake.query"]}'
+    )
 
 
 class FakeOAuthClient:
@@ -75,6 +78,8 @@ def test_entra_callback_attaches_token_and_resolves_roles(monkeypatch):
         "email": "user@example.com",
         "direct_roles": ["Admin"],
         "effective_roles": ["Admin", "Developer", "Reader"],
+        "permissions": ["dashboard.view", "reports.export", "snowflake.query"],
+        "permission_checks_enabled": False,
         "oauth_token": {"available": True, "reason": None},
     }
 
@@ -107,6 +112,7 @@ def test_callback_rejects_missing_verified_user_information(monkeypatch):
     [
         ("Reader", ("Reader",)),
         (["Reader", "Admin", "Reader"], ("Admin", "Reader")),
+        (["Reader", 123], ("Reader",)),
         (None, ()),
     ],
 )

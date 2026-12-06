@@ -17,6 +17,13 @@ class Role:
     code: str
 
 
+@dataclass(frozen=True, slots=True)
+class Permission:
+    """An application capability granted through an effective role."""
+
+    code: str
+
+
 @dataclass(slots=True)
 class OAuthToken:
     """The server-side token attached to an authenticated user."""

@@ -9,7 +9,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, request, ses
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.plugins.entra_auth.models import OAuthToken
-from app.plugins.entra_auth.services import RoleHierarchy, UserStore, user_from_claims
+from app.plugins.entra_auth.services import AccessControlService, UserStore, user_from_claims
 
 bp = Blueprint("entra_auth", __name__, url_prefix="/auth")
 
@@ -64,7 +64,8 @@ def logout():
 def me():
     """Return safe identity details and direct/effective roles, never the raw token."""
     direct_roles = tuple(role.code for role in current_user.roles)
-    effective_roles = _role_hierarchy().resolve(direct_roles)
+    effective_roles = _access_control().effective_roles(current_user)
+    permissions = _access_control().permissions(current_user)
     token_state = current_app.extensions["entra_token_service"].state(current_user)
     return jsonify(
         {
@@ -73,6 +74,8 @@ def me():
             "email": current_user.email,
             "direct_roles": direct_roles,
             "effective_roles": tuple(role.code for role in effective_roles),
+            "permissions": tuple(permission.code for permission in permissions),
+            "permission_checks_enabled": current_app.config["ENTRA_PERMISSION_CHECKS_ENABLED"],
             "oauth_token": {"available": token_state.is_valid, "reason": token_state.reason},
         }
     )
@@ -86,8 +89,8 @@ def _user_store() -> UserStore:
     return current_app.extensions["entra_user_store"]
 
 
-def _role_hierarchy() -> RoleHierarchy:
-    return current_app.extensions["entra_role_hierarchy"]
+def _access_control() -> AccessControlService:
+    return current_app.extensions["entra_access_control"]
 
 
 def _is_safe_local_url(value: str) -> bool:

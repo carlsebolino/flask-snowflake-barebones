@@ -2,13 +2,14 @@
 
 These plugins add Microsoft Entra ID sign-in and token-authenticated Snowflake queries without
 changing the basic Flask starter. Both features are switched off by default. A team can use this
-repository in one of three modes:
+repository in one of four modes:
 
-| Mode                 | `ENTRA_AUTH_ENABLED` | `SNOWFLAKE_OAUTH_ENABLED` | Result                                                        |
-| -------------------- | -------------------- | ------------------------- | ------------------------------------------------------------- |
-| Flask starter only   | `false`              | `false`                   | No sign-in routes and no Snowflake connection are registered. |
-| Entra authentication | `true`               | `false`                   | Adds sign-in, sign-out, user details, and role resolution.    |
-| Entra plus Snowflake | `true`               | `true`                    | Also passes the current user's OAuth token to Snowflake.      |
+| Mode                        | Entra auth | Permission checks | Snowflake | Result                                                  |
+| --------------------------- | ---------- | ----------------- | --------- | ------------------------------------------------------- |
+| Flask starter only          | `false`    | `false`           | `false`   | No optional integration is registered.                  |
+| Entra authentication        | `true`     | `false`           | `false`   | Adds sign-in, identity details, roles, and permissions. |
+| Entra with route protection | `true`     | `true`            | `false`   | Enforces `@permission_required` on decorated views.     |
+| Entra plus Snowflake        | `true`     | either            | `true`    | Passes the current user's OAuth token to Snowflake too. |
 
 This is a plug-in boundary under `app/plugins/`. The application factory imports and initializes a
 plugin only when its feature flag is true.
@@ -24,6 +25,10 @@ plugin only when its feature flag is true.
    in the server-side user store and is never returned by `/auth/me`.
 7. When Snowflake is enabled, `SnowflakeOAuthClient` takes the token from `current_user` and opens a
    connection with `authenticator="oauth"`.
+
+Permission checks are a separate explicit switch. A decorated route behaves normally while
+`ENTRA_PERMISSION_CHECKS_ENABLED=false`. When the switch is true, the decorator uses the user's
+direct and inherited roles to resolve application permissions.
 
 The default user store is an in-memory implementation intended for local development, a prototype,
 or a single process. It is erased on restart and is not shared by multiple Gunicorn workers or App
@@ -77,6 +82,8 @@ ENTRA_CLIENT_SECRET=keep-this-private
 ENTRA_SCOPES=openid profile email
 ENTRA_ROLE_CLAIM=roles
 ENTRA_ROLE_HIERARCHY={"Admin":["Developer","Reader"],"Developer":"Reader"}
+ENTRA_PERMISSION_CHECKS_ENABLED=false
+ENTRA_ROLE_PERMISSIONS={"Reader":"dashboard.view","Developer":["snowflake.query","reports.export"],"Admin":"users.manage"}
 SNOWFLAKE_OAUTH_ENABLED=false
 ```
 
@@ -107,8 +114,9 @@ flask --debug --app main:app run
 ```
 
 Open <http://127.0.0.1:5001/auth/login>. After sign-in,
-<http://127.0.0.1:5001/auth/me> shows safe user details, direct roles, effective roles, and whether a
-usable token exists. It never shows the token itself.
+<http://127.0.0.1:5001/auth/me> shows safe user details, direct roles, effective roles, resolved
+permissions, the permission-check switch, and whether a usable token exists. It never shows the
+token itself.
 
 ## Configuration reference
 
@@ -122,6 +130,8 @@ usable token exists. It never shows the token itself.
 | `ENTRA_SCOPES`                    | Space-separated OIDC and delegated API scopes.                               |
 | `ENTRA_ROLE_CLAIM`                | Claim holding one role string or a list; defaults to `roles`.                |
 | `ENTRA_ROLE_HIERARCHY`            | JSON mapping a directly assigned role to one or more inherited roles.        |
+| `ENTRA_PERMISSION_CHECKS_ENABLED` | Enforces decorated routes when `true`; requires Entra authentication.        |
+| `ENTRA_ROLE_PERMISSIONS`          | JSON mapping each effective role to one permission string or a list.         |
 | `ENTRA_REDIRECT_URI`              | Optional exact callback URL, recommended when Azure proxy detection differs. |
 | `ENTRA_TOKEN_EXPIRY_SKEW_SECONDS` | Rejects tokens close to expiry; defaults to 60 seconds.                      |
 | `SNOWFLAKE_OAUTH_ENABLED`         | Registers the Snowflake client; requires Entra authentication.               |
@@ -155,10 +165,67 @@ Inside a request:
 from flask import current_app
 from flask_login import current_user
 
-direct_codes = [role.code for role in current_user.roles]
-effective_roles = current_app.extensions["entra_role_hierarchy"].resolve(direct_codes)
+access_control = current_app.extensions["entra_access_control"]
+effective_roles = access_control.effective_roles(current_user)
 effective_codes = [role.code for role in effective_roles]
+permission_codes = [permission.code for permission in access_control.permissions(current_user)]
 ```
+
+## Protect a route or page
+
+Import the decorator from the Entra plugin and place it directly below the Flask route decorator:
+
+```python
+from flask import Blueprint, render_template
+
+from app.plugins.entra_auth.access import permission_required
+
+bp = Blueprint("reports", __name__, url_prefix="/reports")
+
+
+@bp.get("/")
+@permission_required("reports.view")
+def index():
+    return render_template("reports/index.html")
+```
+
+The behavior depends on configuration:
+
+| Situation                                    | Result                                                      |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| Permission checks are disabled               | The decorator is a no-op and the view runs normally.        |
+| Checks enabled, but visitor is not signed in | Flask-Login redirects the visitor to `/auth/login`.         |
+| Signed in with every requested permission    | The view runs normally.                                     |
+| Signed in without every requested permission | Flask returns HTTP 403 and the friendly access-denied page. |
+| Checks enabled while Entra auth is disabled  | Startup stops with a clear configuration error.             |
+
+Multiple permissions require all values by default:
+
+```python
+@bp.get("/export")
+@permission_required("reports.view", "reports.export")
+def export_report():
+    ...
+```
+
+Use `require_all=False` only when any one permission is sufficient:
+
+```python
+@bp.get("/shared")
+@permission_required("reports.view", "dashboard.view", require_all=False)
+def shared_page():
+    ...
+```
+
+Permissions such as `reports.view` are application capabilities, not Entra or Snowflake roles.
+`ENTRA_ROLE_PERMISSIONS` connects the concepts. An `Admin` that inherits `Developer` and `Reader`
+receives permissions assigned at all three levels. Unknown roles and permissions grant nothing. An
+empty permission list is rejected when the application imports the decorated view, preventing an
+accidentally unprotected route.
+
+The decorator is independent of the Snowflake plugin and can protect any HTML page or API route. If
+a protected route also queries Snowflake, grant a permission such as `snowflake.query` and keep
+Snowflake's own role and object privileges configured as a second security boundary.
 
 ## Query Snowflake
 
@@ -193,9 +260,24 @@ Pass values separately as query parameters as shown above; never build SQL by jo
 text. Each helper closes its cursor and connection. `connect()` is available for advanced cases,
 but its caller must close the returned connection. `connection()` is the safer context manager.
 
+## Test access rules before sharing them
+
+The automated tests cover disabled checks, missing Entra configuration, anonymous redirects, direct
+and inherited permissions, all/any matching, and the 403 page. Run the focused tests with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_permissions.py
+```
+
+Add a test for every new protected route, especially when changing a required permission or using
+`require_all=False`. The full quality task still runs these tests in pull requests to `dev` and
+`main`.
+
 ## Azure App Service checklist
 
 - Keep both feature flags `false` until the tenant and Snowflake integration are ready.
+- Keep permission checks `false` until role-to-permission mappings have been reviewed, then enable
+  them in each environment intentionally.
 - Add enabled settings through App Service Configuration for both the staging slot and production.
 - Mark environment-specific secrets and callback settings as deployment-slot settings so a slot swap
   does not exchange them.
@@ -213,6 +295,8 @@ but its caller must close the returned connection. `connection()` is the safer c
 | App stops during startup                     | Read the missing-setting error and compare `.env` with `.env.example`.                         |
 | Entra says the redirect URI does not match   | Register the exact callback URL, including scheme, host, port, and path.                       |
 | `/auth/me` has no roles                      | Confirm app-role assignment and `ENTRA_ROLE_CLAIM`; groups are not automatically app roles.    |
+| A decorated page is open to everyone         | Confirm `ENTRA_PERMISSION_CHECKS_ENABLED=true` in that environment.                            |
+| A signed-in user receives HTTP 403           | Compare `/auth/me` with `ENTRA_ROLE_PERMISSIONS` and the decorator's required values.          |
 | User becomes signed out after restart        | The local in-memory store was cleared; use a production server-side `UserStore`.               |
 | Snowflake reports invalid audience or issuer | Compare Entra token configuration with the Snowflake External OAuth integration.               |
 | Snowflake reports an unauthorized role       | Verify the delegated scope and leave `SNOWFLAKE_ROLE` blank unless the integration permits it. |

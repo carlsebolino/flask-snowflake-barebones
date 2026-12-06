@@ -5,6 +5,7 @@ from flask import Flask
 from flask_login import LoginManager
 
 from app.plugins.entra_auth.services import (
+    AccessControlService,
     InMemoryUserStore,
     OAuthTokenService,
     RoleHierarchy,
@@ -18,6 +19,10 @@ def init_entra_auth(app: Flask) -> None:
 
     user_store: UserStore = app.config.get("ENTRA_USER_STORE") or InMemoryUserStore()
     role_hierarchy = RoleHierarchy(app.config["ENTRA_ROLE_HIERARCHY"])
+    access_control = AccessControlService(
+        role_hierarchy,
+        app.config["ENTRA_ROLE_PERMISSIONS"],
+    )
     token_service = OAuthTokenService(
         expiry_skew_seconds=app.config["ENTRA_TOKEN_EXPIRY_SKEW_SECONDS"]
     )
@@ -42,6 +47,7 @@ def init_entra_auth(app: Flask) -> None:
     app.extensions["entra_oauth"] = oauth
     app.extensions["entra_user_store"] = user_store
     app.extensions["entra_role_hierarchy"] = role_hierarchy
+    app.extensions["entra_access_control"] = access_control
     app.extensions["entra_token_service"] = token_service
     app.extensions["entra_login_manager"] = login_manager
 

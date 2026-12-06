@@ -42,6 +42,8 @@ class Config:
     ENTRA_SCOPES = os.environ.get("ENTRA_SCOPES", "openid profile email")
     ENTRA_ROLE_CLAIM = os.environ.get("ENTRA_ROLE_CLAIM", "roles")
     ENTRA_ROLE_HIERARCHY = os.environ.get("ENTRA_ROLE_HIERARCHY", "{}")
+    ENTRA_PERMISSION_CHECKS_ENABLED = _environment_flag("ENTRA_PERMISSION_CHECKS_ENABLED")
+    ENTRA_ROLE_PERMISSIONS = os.environ.get("ENTRA_ROLE_PERMISSIONS", "{}")
     ENTRA_REDIRECT_URI = os.environ.get("ENTRA_REDIRECT_URI") or None
     ENTRA_TOKEN_EXPIRY_SKEW_SECONDS = int(os.environ.get("ENTRA_TOKEN_EXPIRY_SKEW_SECONDS", "60"))
 
@@ -60,4 +62,7 @@ class TestConfig(Config):
     SECRET_KEY = "test-secret-key"
     VITE_DEV_SERVER_URL = "http://localhost:5173"
     ENTRA_AUTH_ENABLED = False
+    ENTRA_ROLE_HIERARCHY = "{}"
+    ENTRA_PERMISSION_CHECKS_ENABLED = False
+    ENTRA_ROLE_PERMISSIONS = "{}"
     SNOWFLAKE_OAUTH_ENABLED = False

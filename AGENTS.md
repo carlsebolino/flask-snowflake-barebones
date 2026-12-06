@@ -52,6 +52,10 @@ generated locally.
 - Keep optional integrations disabled by default. Entra tokens belong in the replaceable
   server-side user store, never in the Flask client-side session or logs. Snowflake OAuth must use
   the authenticated user's validated token and parameterized queries.
+- Protect a page or endpoint with `app.plugins.entra_auth.access.permission_required`. Permission
+  checks must remain a separate explicit feature flag, resolve inherited roles through the shared
+  access-control service, and return the shared 403 page when access is denied. Add tests for both
+  allowed and denied paths whenever a route's required permissions change.
 - Edit source assets under `frontend/src`; Vite owns the generated production assets.
 - Follow `docs/style-guide.md`. Do not add decorative accent borders or proprietary font files.
 

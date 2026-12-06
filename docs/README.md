@@ -10,7 +10,7 @@ one job, so you do not need to read everything before getting started.
 | New to development               | [Local development setup](local-development-setup.md)               | Install the tools, start the app, and solve common setup problems.                |
 | Trying to understand the folders | [Project files in plain language](project-files.md)                 | Learn what every maintained file does and which files are generated or private.   |
 | Adding Flask behavior            | [Architecture and scaling](architecture.md)                         | Add blueprints, configuration, services, and integrations in the correct place.   |
-| Adding Entra or Snowflake        | [Optional Entra and Snowflake plugins](optional-entra-snowflake.md) | Enable sign-in, role inheritance, and token-based queries safely.                 |
+| Adding Entra or Snowflake        | [Optional Entra and Snowflake plugins](optional-entra-snowflake.md) | Enable sign-in, permission-protected routes, and token-based queries safely.      |
 | Changing the interface           | [Interface style guide](style-guide.md)                             | Apply the typography, color, spacing, border, theme, and accessibility rules.     |
 | Running or fixing quality checks | [Development and quality](development.md)                           | Use the formatters, linters, tests, audits, and VS Code tasks.                    |
 | Configuring releases             | [Azure DevOps setup](azure-devops.md)                               | Protect branches, validate pull requests, deploy staging, and swap to production. |

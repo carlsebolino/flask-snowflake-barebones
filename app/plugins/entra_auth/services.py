@@ -9,19 +9,21 @@ from datetime import UTC, datetime, timedelta
 from threading import RLock
 from typing import Any, Protocol
 
-from app.plugins.entra_auth.models import EntraUser, OAuthToken, Role
+from app.plugins.entra_auth.models import EntraUser, OAuthToken, Permission, Role
 
 
 def normalize_string_values(value: Any) -> tuple[str, ...]:
     """Normalize an Entra claim containing either one string or multiple values."""
     if value is None:
         return ()
+    if isinstance(value, Mapping):
+        return ()
     candidates = (value,) if isinstance(value, str) else value
     if not isinstance(candidates, Iterable):
         return ()
 
     normalized_values = {
-        str(candidate).strip() for candidate in candidates if candidate is not None
+        candidate.strip() for candidate in candidates if isinstance(candidate, str)
     }
     return tuple(sorted(item for item in normalized_values if item))
 
@@ -63,7 +65,10 @@ class RoleHierarchy:
             normalized_role = str(role_code).strip()
             if not normalized_role:
                 raise ValueError("ENTRA_ROLE_HIERARCHY cannot contain an empty role name.")
-            normalized_hierarchy[normalized_role] = normalize_string_values(parent_codes)
+            normalized_hierarchy[normalized_role] = _normalize_config_values(
+                parent_codes,
+                setting_name="ENTRA_ROLE_HIERARCHY",
+            )
         return normalized_hierarchy
 
     def _validate_no_cycles(self) -> None:
@@ -83,6 +88,78 @@ class RoleHierarchy:
 
         for role_code in self._parents:
             visit(role_code)
+
+
+class AccessControlService:
+    """Resolve effective roles and the application permissions they grant."""
+
+    def __init__(
+        self,
+        role_hierarchy: RoleHierarchy,
+        role_permissions: str | Mapping[str, Any] | None = None,
+    ) -> None:
+        self._role_hierarchy = role_hierarchy
+        self._role_permissions = self._normalize_role_permissions(role_permissions)
+
+    def effective_roles(self, user: EntraUser) -> tuple[Role, ...]:
+        """Return the user's direct and inherited roles."""
+        return self._role_hierarchy.resolve(role.code for role in user.roles)
+
+    def permissions(self, user: EntraUser) -> tuple[Permission, ...]:
+        """Return the unique permissions granted by all effective roles."""
+        permission_codes: set[str] = set()
+        for role in self.effective_roles(user):
+            permission_codes.update(self._role_permissions.get(role.code, ()))
+        return tuple(Permission(code=code) for code in sorted(permission_codes))
+
+    def has_permissions(
+        self,
+        user: EntraUser,
+        required_permissions: Iterable[str],
+        *,
+        require_all: bool = True,
+    ) -> bool:
+        """Check all required permissions by default, or any when requested."""
+        required_codes = set(normalize_string_values(required_permissions))
+        if not required_codes:
+            return False
+        granted_codes = {permission.code for permission in self.permissions(user)}
+        if require_all:
+            return required_codes <= granted_codes
+        return bool(required_codes & granted_codes)
+
+    @staticmethod
+    def _normalize_role_permissions(
+        role_permissions: str | Mapping[str, Any] | None,
+    ) -> dict[str, tuple[str, ...]]:
+        if not role_permissions:
+            return {}
+        parsed_permissions = (
+            json.loads(role_permissions) if isinstance(role_permissions, str) else role_permissions
+        )
+        if not isinstance(parsed_permissions, Mapping):
+            raise ValueError("ENTRA_ROLE_PERMISSIONS must be a JSON object.")
+
+        normalized_permissions: dict[str, tuple[str, ...]] = {}
+        for role_code, permission_codes in parsed_permissions.items():
+            normalized_role = str(role_code).strip()
+            if not normalized_role:
+                raise ValueError("ENTRA_ROLE_PERMISSIONS cannot contain an empty role name.")
+            normalized_permissions[normalized_role] = _normalize_config_values(
+                permission_codes,
+                setting_name="ENTRA_ROLE_PERMISSIONS",
+            )
+        return normalized_permissions
+
+
+def _normalize_config_values(value: Any, *, setting_name: str) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return normalize_string_values(value)
+    if isinstance(value, Iterable) and not isinstance(value, Mapping):
+        values = tuple(value)
+        if all(isinstance(item, str) for item in values):
+            return normalize_string_values(values)
+    raise ValueError(f"{setting_name} values must be a string or a list of strings.")
 
 
 @dataclass(frozen=True, slots=True)
