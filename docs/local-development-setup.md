@@ -228,3 +228,5 @@ Do not email, upload, or commit the `.env` file. It contains local configuration
 
 - [Project files in plain language](project-files.md) explains what each file and folder is for.
 - [Documentation home](README.md) lists every guide by task and audience.
+- [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md) is needed only when
+  your team chooses to add sign-in or Snowflake. The base starter runs without those accounts.

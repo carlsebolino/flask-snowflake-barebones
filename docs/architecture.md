@@ -80,6 +80,27 @@ When the app needs SQLAlchemy, Flask-Migrate, login handling, caching, or simila
 
 This preserves the factory and supports multiple test instances.
 
+## Optional plugin boundary
+
+Features that the starter must run without belong under `app/plugins/`. The application factory
+calls `init_optional_plugins()` after the normal blueprints and Vite helpers are registered. That
+function imports a plugin only when its configuration flag is enabled.
+
+The included Entra and Snowflake plugins show the intended split:
+
+```text
+app/plugins/
+├── entra_auth/         identity model, role hierarchy, token state, and auth routes
+└── snowflake_oauth/    Snowflake adapter that consumes the authenticated user's token
+```
+
+Entra can be enabled alone. Snowflake requires Entra because its connection token comes from
+`current_user`. Both are off by default, so a team can continue using the basic Flask template.
+Keep provider-specific code inside its plugin and expose a small application-facing helper instead
+of importing vendor APIs throughout route modules. See
+[Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md) for configuration,
+security boundaries, and examples.
+
 ## Frontend boundary
 
 Vite treats `frontend/src/main.js` as the only entry point. It imports the Sass theme and small
@@ -107,4 +128,5 @@ CDN integration point.
 
 - [Project files in plain language](project-files.md)
 - [Development and quality](development.md)
+- [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md)
 - [Interface style guide](style-guide.md)

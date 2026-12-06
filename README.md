@@ -6,15 +6,16 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 
 ## Start here
 
-| If you want to…                                             | Read this                                                  |
-| ----------------------------------------------------------- | ---------------------------------------------------------- |
-| Set up and run the project with minimal technical knowledge | [Local development setup](docs/local-development-setup.md) |
-| Understand what every file and folder is for                | [Project files in plain language](docs/project-files.md)   |
-| Browse all available guides                                 | [Documentation home](docs/README.md)                       |
-| Add Flask features without breaking the structure           | [Architecture and scaling](docs/architecture.md)           |
-| Change fonts, colors, spacing, or components                | [Interface style guide](docs/style-guide.md)               |
-| Configure pull requests and Azure deployment                | [Azure DevOps setup](docs/azure-devops.md)                 |
-| Give an AI coding agent repository context                  | [AI agent instructions](AGENTS.md)                         |
+| If you want to…                                             | Read this                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Set up and run the project with minimal technical knowledge | [Local development setup](docs/local-development-setup.md)               |
+| Understand what every file and folder is for                | [Project files in plain language](docs/project-files.md)                 |
+| Browse all available guides                                 | [Documentation home](docs/README.md)                                     |
+| Add Flask features without breaking the structure           | [Architecture and scaling](docs/architecture.md)                         |
+| Add optional Entra sign-in or Snowflake OAuth               | [Optional Entra and Snowflake plugins](docs/optional-entra-snowflake.md) |
+| Change fonts, colors, spacing, or components                | [Interface style guide](docs/style-guide.md)                             |
+| Configure pull requests and Azure deployment                | [Azure DevOps setup](docs/azure-devops.md)                               |
+| Give an AI coding agent repository context                  | [AI agent instructions](AGENTS.md)                                       |
 
 ## What is included
 
@@ -27,6 +28,7 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 - Azure Pipelines quality gates, one `dev` artifact, and App Service slot-swap promotion
 - Azure Repos pull-request and branch-policy setup instructions
 - Repository-wide GitHub Copilot instructions
+- Optional Microsoft Entra ID authentication and Snowflake OAuth client, disabled by default
 
 ## First setup on Windows
 

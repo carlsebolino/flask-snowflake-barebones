@@ -18,6 +18,7 @@ the detailed reference only when you need it.
 | Add small browser behavior               | `frontend/src/main.js`                                    |
 | Add a page or API endpoint               | `app/<feature>/routes.py` and `docs/architecture.md`      |
 | Add an environment setting               | `config.py` and `.env.example`                            |
+| Enable Entra ID or Snowflake OAuth       | `app/plugins/` and `docs/optional-entra-snowflake.md`     |
 | Add or update tests                      | `tests/`                                                  |
 | Change local developer commands          | `.vscode/tasks.json` or `scripts/setup.ps1`               |
 | Change deployment behavior               | `azure-pipelines.yml` and `docs/azure-devops.md`          |
@@ -53,19 +54,26 @@ These files sit at the top of the repository and control the whole project.
 
 ## Flask application files
 
-| File or folder                  | Plain-language purpose                                                                                    | Change it when…                                                                  |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `app/__init__.py`               | Application factory. Creates Flask, loads configuration, registers blueprints, and connects Vite helpers. | A blueprint or Flask extension must be registered for the whole app.             |
-| `app/vite.py`                   | Connects Flask/Jinja to Vite's development server or built asset manifest.                                | The frontend build integration changes.                                          |
-| `app/main/__init__.py`          | Declares the `main` blueprint.                                                                            | The blueprint name or URL prefix changes.                                        |
-| `app/main/routes.py`            | Owns the home page and `/health` endpoint.                                                                | These routes change; create a new sibling blueprint for a separate product area. |
-| `app/errors/__init__.py`        | Declares the shared error blueprint.                                                                      | Shared error registration changes.                                               |
-| `app/errors/handlers.py`        | Renders friendly pages for HTTP 404 and 500 errors.                                                       | Error handling behavior changes.                                                 |
-| `app/templates/base.html`       | Shared HTML shell containing metadata, header, navigation, theme control, assets, and footer.             | A site-wide page element or approved font CDN link changes.                      |
-| `app/templates/index.html`      | Content of the application overview page.                                                                 | The home page content or structure changes.                                      |
-| `app/templates/errors/404.html` | Page shown when a URL does not exist.                                                                     | The not-found message changes.                                                   |
-| `app/templates/errors/500.html` | Page shown after an unexpected server error.                                                              | The server-error message changes.                                                |
-| `app/static/dist/`              | Generated, fingerprinted CSS/JavaScript produced by Vite.                                                 | Never edit it. Run `npm run build`; CI generates it for deployment.              |
+| File or folder                            | Plain-language purpose                                                                                    | Change it when…                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `app/__init__.py`                         | Application factory. Creates Flask, loads configuration, registers blueprints, and connects Vite helpers. | A blueprint or Flask extension must be registered for the whole app.             |
+| `app/vite.py`                             | Connects Flask/Jinja to Vite's development server or built asset manifest.                                | The frontend build integration changes.                                          |
+| `app/plugins/__init__.py`                 | Switchboard that initializes only the optional features enabled in configuration.                         | An optional plugin is added or its dependency order changes.                     |
+| `app/plugins/entra_auth/__init__.py`      | Wires Authlib, Flask-Login, the user store, role service, and auth routes into Flask.                     | Entra plugin startup or extension registration changes.                          |
+| `app/plugins/entra_auth/models.py`        | Defines the small user, role, and OAuth token models attached to `current_user`.                          | Identity data carried inside the application changes.                            |
+| `app/plugins/entra_auth/routes.py`        | Provides optional `/auth/login`, `/auth/callback`, `/auth/logout`, and `/auth/me` routes.                 | The sign-in flow or safe identity response changes.                              |
+| `app/plugins/entra_auth/services.py`      | Normalizes one or many role values, resolves inheritance, validates tokens, and defines user storage.     | Role, token, or server-side storage behavior changes.                            |
+| `app/plugins/snowflake_oauth/__init__.py` | Registers and exposes the optional Snowflake client.                                                      | Snowflake plugin startup or lookup changes.                                      |
+| `app/plugins/snowflake_oauth/client.py`   | Connects with the current user's OAuth token and returns rows or scalar values.                           | Snowflake connection or query-helper behavior changes.                           |
+| `app/main/__init__.py`                    | Declares the `main` blueprint.                                                                            | The blueprint name or URL prefix changes.                                        |
+| `app/main/routes.py`                      | Owns the home page and `/health` endpoint.                                                                | These routes change; create a new sibling blueprint for a separate product area. |
+| `app/errors/__init__.py`                  | Declares the shared error blueprint.                                                                      | Shared error registration changes.                                               |
+| `app/errors/handlers.py`                  | Renders friendly pages for HTTP 404 and 500 errors.                                                       | Error handling behavior changes.                                                 |
+| `app/templates/base.html`                 | Shared HTML shell containing metadata, header, navigation, theme control, assets, and footer.             | A site-wide page element or approved font CDN link changes.                      |
+| `app/templates/index.html`                | Content of the application overview page.                                                                 | The home page content or structure changes.                                      |
+| `app/templates/errors/404.html`           | Page shown when a URL does not exist.                                                                     | The not-found message changes.                                                   |
+| `app/templates/errors/500.html`           | Page shown after an unexpected server error.                                                              | The server-error message changes.                                                |
+| `app/static/dist/`                        | Generated, fingerprinted CSS/JavaScript produced by Vite.                                                 | Never edit it. Run `npm run build`; CI generates it for deployment.              |
 
 ## Frontend source files
 
@@ -76,11 +84,13 @@ These files sit at the top of the repository and control the whole project.
 
 ## Tests and setup automation
 
-| File                 | Plain-language purpose                                                                       | Change it when…                                              |
-| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `tests/conftest.py`  | Creates isolated Flask test applications and browser-like test clients.                      | Tests need another shared fixture.                           |
-| `tests/test_main.py` | Verifies routes, errors, production secret safety, and Vite asset behavior.                  | Application behavior changes or a regression needs coverage. |
-| `scripts/setup.ps1`  | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.               |
+| File                                   | Plain-language purpose                                                                       | Change it when…                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `tests/conftest.py`                    | Creates isolated Flask test applications and browser-like test clients.                      | Tests need another shared fixture.                           |
+| `tests/test_main.py`                   | Verifies routes, errors, production secret safety, and Vite asset behavior.                  | Application behavior changes or a regression needs coverage. |
+| `tests/test_entra_auth_plugin.py`      | Verifies disabled mode, sign-in, token attachment, and role inheritance.                     | Entra identity, token, or role behavior changes.             |
+| `tests/test_snowflake_oauth_plugin.py` | Verifies optional startup, OAuth connection settings, results, and cleanup.                  | Snowflake client or plug-in behavior changes.                |
+| `scripts/setup.ps1`                    | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.               |
 
 ## VS Code and agent instructions
 
@@ -95,15 +105,16 @@ These files sit at the top of the repository and control the whole project.
 
 ## Documentation files
 
-| File                              | What it explains                                                                          |
-| --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `docs/README.md`                  | Documentation menu and recommended reading paths.                                         |
-| `docs/local-development-setup.md` | Step-by-step Windows setup for a first-time or non-technical user.                        |
-| `docs/project-files.md`           | This file-by-file reference.                                                              |
-| `docs/architecture.md`            | Why the app uses a factory and blueprints, and how to scale it.                           |
-| `docs/style-guide.md`             | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                |
-| `docs/development.md`             | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                    |
-| `docs/azure-devops.md`            | Azure resources, branch policies, pull-request checks, staging, and production promotion. |
+| File                               | What it explains                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `docs/README.md`                   | Documentation menu and recommended reading paths.                                         |
+| `docs/local-development-setup.md`  | Step-by-step Windows setup for a first-time or non-technical user.                        |
+| `docs/project-files.md`            | This file-by-file reference.                                                              |
+| `docs/architecture.md`             | Why the app uses a factory and blueprints, and how to scale it.                           |
+| `docs/optional-entra-snowflake.md` | How to enable, configure, use, secure, and troubleshoot the optional plugins.             |
+| `docs/style-guide.md`              | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                |
+| `docs/development.md`              | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                    |
+| `docs/azure-devops.md`             | Azure resources, branch policies, pull-request checks, staging, and production promotion. |
 
 ## Local, generated, or private files
 

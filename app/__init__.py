@@ -1,5 +1,6 @@
 from flask import Flask
 
+from app.plugins import init_optional_plugins
 from app.vite import init_vite
 from config import Config
 
@@ -21,5 +22,6 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(main_bp)
     app.register_blueprint(errors_bp)
     init_vite(app)
+    init_optional_plugins(app)
 
     return app

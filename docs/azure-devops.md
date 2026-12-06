@@ -39,6 +39,13 @@ production. This means the code tested in staging is the code that receives prod
 5. Do not set `VITE_DEV_SERVER_URL` in Azure. The pipeline builds static assets into the package.
 6. Configure the health-check path as `/health` for production and the slot.
 
+The optional Entra ID and Snowflake plugins remain off unless their feature flags are added to App
+Service Configuration. When enabling them, add the settings listed in
+[Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md) to both environments.
+Mark secrets, exact redirect URIs, and other environment-specific values as deployment-slot settings
+so a production swap does not exchange them. Replace the local in-memory token store before using
+the two-worker Gunicorn command below.
+
 The pipeline uses the following Linux App Service startup command. `main:app` means “load the Flask
 application named `app` from the root `main.py` module.”
 

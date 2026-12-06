@@ -14,6 +14,7 @@ code review. Keep both files aligned and avoid conflicting rules.
 1. Read `docs/project-files.md` to understand what each maintained file owns.
 2. Read the document that matches the task:
    - application structure: `docs/architecture.md`
+   - optional Entra ID and Snowflake OAuth: `docs/optional-entra-snowflake.md`
    - local setup: `docs/local-development-setup.md`
    - quality and tools: `docs/development.md`
    - interface work: `docs/style-guide.md`
@@ -23,18 +24,19 @@ code review. Keep both files aligned and avoid conflicting rules.
 
 ## Put changes in the right place
 
-| Change requested                        | Primary location                                 |
-| --------------------------------------- | ------------------------------------------------ |
-| Flask startup or blueprint registration | `app/__init__.py`                                |
-| Environment-backed setting              | `config.py` and `.env.example`                   |
-| Page route or health endpoint           | `app/<feature>/routes.py`                        |
-| Shared error behavior                   | `app/errors/`                                    |
-| Page structure and content              | `app/templates/`                                 |
-| Browser behavior                        | `frontend/src/main.js`                           |
-| Bootstrap theme and visual styling      | `frontend/src/styles/main.scss`                  |
-| Python behavior tests                   | `tests/`                                         |
-| Local developer automation              | `.vscode/` or `scripts/`                         |
-| Azure build and deployment              | `azure-pipelines.yml` and `docs/azure-devops.md` |
+| Change requested                        | Primary location                                      |
+| --------------------------------------- | ----------------------------------------------------- |
+| Flask startup or blueprint registration | `app/__init__.py`                                     |
+| Environment-backed setting              | `config.py` and `.env.example`                        |
+| Page route or health endpoint           | `app/<feature>/routes.py`                             |
+| Shared error behavior                   | `app/errors/`                                         |
+| Page structure and content              | `app/templates/`                                      |
+| Browser behavior                        | `frontend/src/main.js`                                |
+| Bootstrap theme and visual styling      | `frontend/src/styles/main.scss`                       |
+| Python behavior tests                   | `tests/`                                              |
+| Local developer automation              | `.vscode/` or `scripts/`                              |
+| Azure build and deployment              | `azure-pipelines.yml` and `docs/azure-devops.md`      |
+| Optional identity and Snowflake access  | `app/plugins/` and `docs/optional-entra-snowflake.md` |
 
 Do not edit `app/static/dist`, `node_modules`, `.venv`, cache folders, or `.coverage`. They are
 generated locally.
@@ -47,6 +49,9 @@ generated locally.
 - Load environment variables only through root `config.py`; never commit `.env` or other secrets.
 - Keep route handlers small. Put reusable decisions in services and external integrations in
   adapters when those layers become necessary.
+- Keep optional integrations disabled by default. Entra tokens belong in the replaceable
+  server-side user store, never in the Flask client-side session or logs. Snowflake OAuth must use
+  the authenticated user's validated token and parameterized queries.
 - Edit source assets under `frontend/src`; Vite owns the generated production assets.
 - Follow `docs/style-guide.md`. Do not add decorative accent borders or proprietary font files.
 
