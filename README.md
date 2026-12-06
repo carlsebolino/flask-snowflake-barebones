@@ -70,8 +70,12 @@ Terminal 2:
 flask --debug --app main:app run
 ```
 
-Open <http://127.0.0.1:5000>. Vite serves frontend assets with hot reload on port 5173, while Flask
-renders the Jinja pages. The health endpoint is <http://127.0.0.1:5000/health>.
+Open <http://127.0.0.1:5001>. Vite serves frontend assets with hot reload on port 5173, while Flask
+renders the Jinja pages. The health endpoint is <http://127.0.0.1:5001/health>.
+
+The committed `.flaskenv` sets Flask's local port to 5001 because Windows reserves port 5000 on some
+development machines. Keep using the same `flask --debug --app main:app run` command; Flask reads the
+port automatically.
 
 If PowerShell does not allow activation, call `.\.venv\Scripts\python.exe` in place of `python`;
 changing the machine-wide execution policy is not required.

@@ -56,6 +56,10 @@ The process environment wins over `.env`, so Azure App Service settings override
 `.env.example` documents names but contains no usable secret. `.env` is ignored by Git. Production
 startup fails if the placeholder secret remains.
 
+The committed `.flaskenv` contains only non-secret Flask CLI defaults. It selects local port 5001 so
+the development command works on Windows machines where port 5000 is reserved. Deployment does not
+use this development server; Azure starts Gunicorn on port 8000.
+
 When configuration grows, add explicit keys to `Config` and `.env.example`. Keep access through
 `current_app.config` inside request code. Do not call `load_dotenv` from blueprints and do not read
 environment variables throughout the codebase; one configuration boundary is easier to test.

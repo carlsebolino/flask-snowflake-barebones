@@ -92,8 +92,8 @@ The easiest method uses the included Visual Studio Code task:
 1. Select **Terminal → Run Task**.
 2. Choose **Development: start app**.
 3. Visual Studio Code opens terminals for Flask and Vite.
-4. Wait until the Flask terminal mentions `http://127.0.0.1:5000`.
-5. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in a browser.
+4. Wait until the Flask terminal mentions `http://127.0.0.1:5001`.
+5. Open [http://127.0.0.1:5001](http://127.0.0.1:5001) in a browser.
 
 The page is working when you see **Small enough to learn. Structured to grow.**
 
@@ -116,6 +116,9 @@ flask --debug --app main:app run
 
 Keep both terminals open while using the application.
 
+The project automatically uses port 5001 through `.flaskenv`. You do not need to add the port to the
+command.
+
 If PowerShell blocks the activation command, run the equivalent command below instead:
 
 ```powershell
@@ -133,7 +136,7 @@ You do not need to repeat the installation or one-time setup every day.
 
 1. Open the project folder in Visual Studio Code.
 2. Select **Terminal → Run Task → Development: start app**.
-3. Open <http://127.0.0.1:5000>.
+3. Open <http://127.0.0.1:5001>.
 4. Press **Ctrl+C** in both terminals when finished.
 
 Run the setup script again only after dependency files change or when another developer asks you to.
@@ -181,7 +184,7 @@ Code.
 Confirm both the Flask and Vite terminals are still running. Look for a red error in either terminal.
 If one stopped, press **Ctrl+C** in both and start the application again.
 
-### Port 5000 or 5173 is already in use
+### Port 5001 or 5173 is already in use
 
 Another copy of the application may still be running. Find its terminal and press **Ctrl+C**, then
 start the application again.

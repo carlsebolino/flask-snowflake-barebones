@@ -9,6 +9,8 @@ application-factory and blueprint organization. Preserve that architecture in ev
   blueprint.
 - Keep `main.py` as the thin WSGI entry point exposing `main:app`. Use
   `flask --debug --app main:app run` for development and Gunicorn for Azure App Service.
+- Keep local Flask on port 5001 through the committed `.flaskenv`; port 5000 is reserved on some
+  Windows development machines. Do not change Azure's Gunicorn port 8000 or Vite's port 5173.
 - Put each product area in `app/<feature>/` with a Blueprint declared in `__init__.py`, routes in
   `routes.py`, and feature-specific forms, models, or services in separate modules.
 - Register every blueprint in `app/__init__.py`. Use `url_for("blueprint.endpoint")` in templates.

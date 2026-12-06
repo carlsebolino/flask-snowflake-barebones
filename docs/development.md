@@ -77,6 +77,9 @@ To introduce a value such as an API timeout:
 Never put passwords, connection strings, tokens, or private keys in an example file, VS Code setting,
 test fixture copied from production, pipeline YAML, or Copilot prompt.
 
+`.flaskenv` is committed because it contains only shared, non-secret Flask CLI behavior. It sets
+`FLASK_RUN_PORT=5001`; keep private values in the ignored `.env` file instead.
+
 ## Definition of done
 
 A pull request is ready when:
