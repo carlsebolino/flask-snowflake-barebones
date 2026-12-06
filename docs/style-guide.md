@@ -1,5 +1,10 @@
 # Interface style guide
 
+> **For:** designers, frontend contributors, reviewers, and AI coding agents changing the interface.
+>
+> **Source file:** make visual changes in `frontend/src/styles/main.scss`; do not edit generated
+> files under `app/static/dist`.
+
 This application uses a restrained, engineering-focused interface inspired by public Grundfos
 visual characteristics. It is not an official Grundfos design system. Use the rules below when
 adding pages or components so the application stays consistent and does not drift into a generic
@@ -88,3 +93,9 @@ Borders are structural, not decorative.
 - Treat focus styling as functional feedback, not decorative border highlighting.
 - Verify every new component in Bootstrap `light` and `dark` modes.
 - Check the mobile layout before considering a visual change complete.
+
+## Related guides
+
+- [Project files in plain language](project-files.md)
+- [Development and quality](development.md)
+- [Architecture and scaling](architecture.md)

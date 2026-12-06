@@ -1,5 +1,11 @@
 # Local development setup for Windows
 
+> **For:** first-time developers and non-technical project contributors.
+>
+> **Use this guide to:** install the required programs, start the application, check your work, and
+> fix common local problems. For a plain-language explanation of the files you see, use the
+> [project file reference](project-files.md).
+
 This guide assumes you are new to software development. You do not need to understand every command
 before starting. Follow the steps in order and use the troubleshooting section if something does not
 look right.
@@ -95,7 +101,7 @@ The easiest method uses the included Visual Studio Code task:
 4. Wait until the Flask terminal mentions `http://127.0.0.1:5001`.
 5. Open [http://127.0.0.1:5001](http://127.0.0.1:5001) in a browser.
 
-The page is working when you see **Small enough to learn. Structured to grow.**
+The page is working when you see the heading **Application overview**.
 
 ### Manual start if the task is unavailable
 
@@ -217,3 +223,8 @@ VITE_DEV_SERVER_URL=http://localhost:5173
 
 Do not email, upload, or commit the `.env` file. It contains local configuration. The safe
 `.env.example` file is the version that should be shared with other developers.
+
+## Read next
+
+- [Project files in plain language](project-files.md) explains what each file and folder is for.
+- [Documentation home](README.md) lists every guide by task and audience.

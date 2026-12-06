@@ -1,5 +1,11 @@
 # Azure DevOps setup
 
+> **For:** repository administrators, release owners, and reviewers responsible for Azure delivery.
+>
+> **Before starting:** understand the application files in the
+> [project file reference](project-files.md), then complete the quality setup in
+> [Development and quality](development.md).
+
 The pipeline has one promotion model:
 
 | Git event                         | Pipeline behavior                               | Purpose                      |
@@ -124,6 +130,12 @@ Test the setup with a non-admin account:
 Microsoft's [branch policy overview](https://learn.microsoft.com/azure/devops/repos/git/branch-policies-overview)
 explains the pull-request requirement, and its [pull-request permissions guide](https://learn.microsoft.com/azure/devops/repos/git/about-pull-requests)
 describes how protected branches reject direct changes.
+
+## Related guides
+
+- [Architecture and scaling](architecture.md)
+- [Development and quality](development.md)
+- [Project files in plain language](project-files.md)
 
 ## 5. Day-to-day release flow
 

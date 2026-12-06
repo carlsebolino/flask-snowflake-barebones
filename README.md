@@ -4,9 +4,17 @@ A small Flask application that is comfortable for a beginner today and has clear
 for a larger team tomorrow. It follows Miguel Grinberg's application-factory and blueprint pattern,
 uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 
-**New to development?** Start with the step-by-step
-[local development setup guide](docs/local-development-setup.md). It explains every action in plain
-language and includes common fixes.
+## Start here
+
+| If you want to…                                             | Read this                                                  |
+| ----------------------------------------------------------- | ---------------------------------------------------------- |
+| Set up and run the project with minimal technical knowledge | [Local development setup](docs/local-development-setup.md) |
+| Understand what every file and folder is for                | [Project files in plain language](docs/project-files.md)   |
+| Browse all available guides                                 | [Documentation home](docs/README.md)                       |
+| Add Flask features without breaking the structure           | [Architecture and scaling](docs/architecture.md)           |
+| Change fonts, colors, spacing, or components                | [Interface style guide](docs/style-guide.md)               |
+| Configure pull requests and Azure deployment                | [Azure DevOps setup](docs/azure-devops.md)                 |
+| Give an AI coding agent repository context                  | [AI agent instructions](AGENTS.md)                         |
 
 ## What is included
 
@@ -147,10 +155,9 @@ main.py                  # Flask and Gunicorn entry point (`main:app`)
 azure-pipelines.yml      # validation, packaging, and deployments
 ```
 
-Read the [local development setup](docs/local-development-setup.md),
-[architecture and scaling](docs/architecture.md), [interface style guide](docs/style-guide.md),
-[development and quality](docs/development.md), and [Azure DevOps setup](docs/azure-devops.md) before
-extending or deploying the application.
+This is only the high-level map. The [project file reference](docs/project-files.md) explains every
+maintained file, including configuration, tests, editor settings, documentation, and generated or
+private files. The [documentation home](docs/README.md) provides reading paths by role and task.
 
 The deployment pipeline builds the deployable ZIP once from `dev`, deploys it to the staging slot,
 and promotes that tested code by swapping staging with production after `main` passes the same quality

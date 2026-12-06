@@ -25,13 +25,11 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[jinja-html]": {
-    "editor.formatOnSave": true,
     "editor.defaultFormatter": "monosans.djlint",
     "djlint.enableLinting": true,
     "djlint.profile": "jinja"
   },
   "[jinja]": {
-    "editor.formatOnSave": true,
     "editor.defaultFormatter": "monosans.djlint",
     "djlint.enableLinting": true,
     "djlint.profile": "jinja"

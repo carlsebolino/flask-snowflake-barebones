@@ -1,5 +1,10 @@
 # Architecture and scaling
 
+> **For:** developers, technical reviewers, and AI coding agents adding Flask behavior.
+>
+> **Read first:** [Project files in plain language](project-files.md) if the repository structure is
+> unfamiliar.
+
 ## Why the application is arranged this way
 
 `main.py` is deliberately tiny. It imports `create_app()` from `app/__init__.py`, which constructs one
@@ -78,9 +83,9 @@ This preserves the factory and supports multiple test instances.
 ## Frontend boundary
 
 Vite treats `frontend/src/main.js` as the only entry point. It imports the Sass theme and small
-client-side behaviors. During development, Flask points at the Vite server. During build, Vite writes hashed
-assets plus `.vite/manifest.json` under `app/static/dist`; `app/vite.py` resolves those hashes for
-Jinja.
+client-side behaviors. During development, Flask points at the Vite server. During build, Vite
+writes hashed assets plus `.vite/manifest.json` under `app/static/dist`; `app/vite.py` resolves those
+hashes for Jinja.
 
 Change global brand tokens in `frontend/src/styles/main.scss`. Prefer Bootstrap utilities and
 components for feature layouts. If a feature needs substantial CSS or JavaScript, give it a module
@@ -97,3 +102,9 @@ CDN integration point.
 - Split pipeline templates only after more than one application consumes the same steps.
 - Replace in-process work with a queue when a request would otherwise wait on slow or retryable work.
 - Add structured logging and telemetry before production traffic, keeping credentials in App Service.
+
+## Related guides
+
+- [Project files in plain language](project-files.md)
+- [Development and quality](development.md)
+- [Interface style guide](style-guide.md)

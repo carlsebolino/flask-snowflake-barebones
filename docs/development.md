@@ -1,5 +1,10 @@
 # Development and quality
 
+> **For:** contributors and AI coding agents preparing changes for review.
+>
+> **Use this guide to:** understand which tool owns each file type and what must pass before a change
+> is complete.
+
 ## Tool ownership
 
 Each file type has one formatter so tools do not fight each other.
@@ -104,7 +109,14 @@ A pull request is ready when:
 - new behavior is covered by tests;
 - every implementation, configuration, workflow, or visual change updates the relevant README or
   file under `docs/` in the same pull request;
+- added, moved, renamed, or removed maintained files are reflected in `docs/project-files.md`;
 - Ruff, djLint, ESLint, Stylelint, and formatting checks pass;
 - production assets build successfully;
 - Python and npm audits have no high-severity failure;
 - generated `app/static/dist` files and local `.env` files are not committed.
+
+## Related guides
+
+- [Project files in plain language](project-files.md)
+- [Architecture and scaling](architecture.md)
+- [Interface style guide](style-guide.md)

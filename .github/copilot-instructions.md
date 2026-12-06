@@ -2,6 +2,9 @@
 
 This repository is a beginner-friendly Flask application that follows Miguel Grinberg's
 application-factory and blueprint organization. Preserve that architecture in every suggestion.
+Read `AGENTS.md` and `docs/project-files.md` before changing unfamiliar parts of the repository.
+This file intentionally remains alongside `AGENTS.md` because some GitHub Copilot features use the
+repository-wide instructions here without supporting agent instruction files.
 
 ## Architecture rules
 
@@ -53,3 +56,5 @@ application-factory and blueprint organization. Preserve that architecture in ev
   README or file under `docs/` for every implementation, configuration, workflow, deployment, or
   visual change, including small setup and styling changes. Never leave documentation for a later
   task.
+- When a maintained file or folder is added, moved, renamed, or removed, update
+  `docs/project-files.md` in the same change.
