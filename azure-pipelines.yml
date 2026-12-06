@@ -85,9 +85,15 @@ stages:
             displayName: Audit dependencies
 
   - stage: Package
-    displayName: Package web application
+    displayName: Build dev deployment artifact
     dependsOn: Quality
-    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    # Only dev creates the deployable ZIP. Main promotes the same code by slot swap.
+    condition: >-
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+      )
     jobs:
       - job: Archive
         steps:
@@ -163,9 +169,10 @@ stages:
                     startUpCommand: >-
                       gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
 
-  - stage: DeployProduction
-    displayName: Deploy main to production
-    dependsOn: Package
+  - stage: PromoteProduction
+    displayName: Swap verified staging slot to production
+    # Main runs the full Quality stage but never rebuilds the deployment artifact.
+    dependsOn: Quality
     condition: >-
       and(
         succeeded(),
@@ -173,22 +180,21 @@ stages:
         eq(variables['Build.SourceBranch'], 'refs/heads/main')
       )
     jobs:
-      - deployment: DeployProduction
-        displayName: Deploy production slot
+      - deployment: SwapProduction
+        displayName: Promote staging to production
         environment: flask-production
         strategy:
           runOnce:
             deploy:
               steps:
-                - download: current
-                  artifact: $(artifactName)
+                - download: none
 
-                - task: AzureWebApp@1
-                  displayName: Deploy to App Service production
+                - task: AzureAppServiceManage@0
+                  displayName: Swap staging slot with production
                   inputs:
                     azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
-                    appType: webAppLinux
-                    appName: $(azureWebAppName)
-                    package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
-                    startUpCommand: >-
-                      gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
+                    Action: Swap Slots
+                    WebAppName: $(azureWebAppName)
+                    ResourceGroupName: $(azureResourceGroup)
+                    SourceSlot: staging
+                    SwapWithProduction: true

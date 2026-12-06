@@ -36,8 +36,9 @@ application-factory and blueprint organization. Preserve that architecture in ev
 - Before proposing completion, run `ruff check .`, `ruff format --check .`, both djLint checks,
   `pytest --cov=app`, and `npm run check`.
 - Format Python with Ruff, Jinja with djLint, and JS/SCSS/JSON/Markdown/YAML with Prettier.
-- Keep Azure deployment branch mapping unchanged: `dev` to the `staging` App Service slot and
-  `main` to production. Pull requests are required for both protected branches.
+- Keep the Azure promotion model unchanged: only `dev` builds and publishes the deployment ZIP, then
+  deploys it to the `staging` App Service slot. `main` reruns Quality and swaps that staging slot into
+  production without rebuilding. Pull requests and required validation apply to both branches.
 - Keep Web App and resource-group names in the `flask-app-shared` variable group and secrets in App
   Service settings. The service-connection name is the one intentional non-secret YAML identifier.
 - Update the relevant file under `docs/` whenever structure, local commands, configuration, or

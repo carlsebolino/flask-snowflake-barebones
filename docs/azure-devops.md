@@ -2,15 +2,20 @@
 
 The pipeline has one promotion model:
 
-| Git target                        | App Service target        | Purpose                      |
-| --------------------------------- | ------------------------- | ---------------------------- |
-| Pull request to `dev`             | Quality stage only        | Validate feature integration |
-| Push/merge to `dev`               | `staging` deployment slot | Shared development testing   |
-| Pull request from `dev` to `main` | Quality stage only        | Production promotion review  |
-| Push/merge to `main`              | Production slot           | Production release           |
+| Git event                         | Pipeline behavior                               | Purpose                      |
+| --------------------------------- | ----------------------------------------------- | ---------------------------- |
+| Pull request to `dev`             | Quality stage only                              | Validate feature integration |
+| Push/merge to `dev`               | Quality, build one ZIP, deploy it to `staging`  | Shared development testing   |
+| Pull request from `dev` to `main` | Quality stage only                              | Production promotion review  |
+| Push/merge to `main`              | Quality, approval, swap `staging` to production | Promote the tested artifact  |
 
 Pull requests never deploy. `main` accepts promotion pull requests only from `dev`; the pipeline's
 first quality check rejects any other source branch targeting `main`.
+
+Only a successful non-PR `dev` run publishes the `webapp.zip` deployment artifact. The pipeline
+deploys that ZIP to the App Service `staging` slot. A `main` run does not create or download another
+ZIP: after its own quality checks and production approval, it swaps the live staging slot into
+production. This means the code tested in staging is the code that receives production traffic.
 
 ## 1. Create Azure resources
 
@@ -42,9 +47,9 @@ service credentials; slot isolation is lost if it reuses production data credent
 
 1. In **Project settings → Service connections**, create an Azure Resource Manager connection scoped
    to the resource group. Grant access only to this pipeline when possible.
-2. Replace `YOUR-AZURE-SERVICE-CONNECTION` in both `AzureWebApp@1` tasks with its exact name. Azure
-   resource checks resolve service connections before runtime, so this value is deliberately not a
-   variable.
+2. Replace `YOUR-AZURE-SERVICE-CONNECTION` in the `AzureWebApp@1` deployment task and the
+   `AzureAppServiceManage@0` swap task with its exact name. Azure resource checks resolve service
+   connections before runtime, so this value is deliberately not a variable.
 3. In **Pipelines → Library**, create a variable group named `flask-app-shared` with:
    - `azureWebAppName`: the Web App name, without the slot suffix;
    - `azureResourceGroup`: the containing resource group.
@@ -59,18 +64,20 @@ service credentials; slot isolation is lost if it reuses production data credent
 Microsoft documents the [AzureWebApp task and slot deployment](https://learn.microsoft.com/azure/app-service/deploy-azure-pipelines)
 and [environment approvals and checks](https://learn.microsoft.com/azure/devops/pipelines/process/approvals).
 
-## 3. Require quality checks for pull requests to dev
+## 3. Require quality checks for pull requests to dev and main
 
 Azure Repos does not honor a YAML `pr` trigger. PR validation is a target-branch Build validation
 policy, which is why the YAML contains `pr: none`.
 
+Configure these steps separately on both target branches, first `dev` and then `main`:
+
 1. Open **Repos → Branches**.
-2. Open the menu for `dev`, then select **Branch policies**.
-3. Under **Build validation**, add the pipeline with:
+2. Open the branch menu, then select **Branch policies**.
+3. Under **Build validation**, add this pipeline with:
    - Trigger: **Automatic**
    - Policy requirement: **Required**
    - Build expiration: **Immediately when `dev` is updated** (safest) or a short period agreed by
-     the team
+     the target branch
    - Display name: `Required application quality checks`
 4. Enable **Require a minimum number of reviewers**. Start with one for a small team and two for
    production-sensitive work. Enable vote reset when new changes are pushed.
@@ -78,15 +85,19 @@ policy, which is why the YAML contains `pr: none`.
 6. Enable **Check for linked work items** as required if the team uses Azure Boards.
 7. Limit merge types to the team's chosen history style; squash merge is easiest for beginners.
 
-The validation stage runs Ruff, Ruff formatting, djLint, pytest with coverage, ESLint, Stylelint,
-Prettier, a Vite production build, pip-audit, and npm audit. A failure blocks completion of the PR.
+The same Quality stage also runs after every push or merge to `dev` and `main` because both branches
+are listed under the YAML `trigger`. It runs Ruff, Ruff formatting, djLint, pytest with coverage,
+ESLint, Stylelint, Prettier, a Vite production-build check, pip-audit, and npm audit. A failure blocks
+the PR; on a branch build, it prevents packaging, deployment, or swapping.
+
 See Microsoft's [Azure Repos PR trigger behavior](https://learn.microsoft.com/azure/devops/pipelines/repos/azure-repos-git)
 and [build validation guidance](https://learn.microsoft.com/azure/devops/repos/git/secure-repositories-pull-requests).
 
 ## 4. Enforce pull-request-only merges to dev and main
 
-Repeat the policy steps above for `main`. Adding any required branch policy causes Azure Repos to
-require a pull request for ordinary contributors, but permissions must also prevent bypasses.
+The previous section applies the same required policy to both branches. Adding any required branch
+policy causes Azure Repos to require a pull request for ordinary contributors, but permissions must
+also prevent bypasses.
 
 For both `dev` and `main`:
 
@@ -118,11 +129,32 @@ describes how protected branches reject direct changes.
 
 1. Branch from `dev`: `git switch -c feature/short-description dev`.
 2. Push the feature branch and open a PR to `dev`.
-3. Fix checks and review comments, then complete the PR. The resulting `dev` build deploys to the
-   staging slot.
-4. Verify the slot URL and `/health`.
+3. Fix checks and review comments, then complete the PR. The resulting `dev` build runs Quality,
+   creates the only deployment ZIP, publishes it, and deploys it to the staging slot.
+4. Verify the staging URL and `/health`. This is the exact deployed code that will be promoted.
 5. Open a PR from `dev` to `main`.
-6. After approval and successful checks, complete it. The `main` build waits at the production
-   environment approval, then deploys to the production slot.
-7. If production verification fails, redeploy the last known-good pipeline artifact from Azure
-   DevOps while the team prepares a corrective PR.
+6. After review and successful PR checks, complete it. The `main` branch build runs Quality again,
+   waits at the production-environment approval, then swaps staging with production. It does not
+   rebuild or download a deployment artifact.
+7. Verify production and `/health`. After the swap, staging holds the previous production version.
+   If verification fails, run the swap again to restore that previous version while the team prepares
+   a corrective PR.
+
+## 6. Why the pipeline builds only once
+
+Rebuilding on `main` could resolve dependencies or produce frontend assets differently from the ZIP
+already tested in staging. Building only on `dev` removes that difference:
+
+```text
+dev quality → build webapp.zip once → deploy staging → verify
+main PR quality → main branch quality → approval → swap staging ↔ production
+```
+
+The `npm run check` command in Quality still performs a Vite build check on both branches and their
+PRs, but it does not publish a deployment artifact. Only the `Package` stage on `dev` publishes
+`webapp.zip`.
+
+App Service warms the source slot before routing production traffic. After a successful swap, the
+former production app is available in staging, which makes an immediate swap-back possible. See
+Microsoft's [App Service deployment-slot behavior](https://learn.microsoft.com/azure/app-service/deploy-staging-slots)
+and the [`AzureAppServiceManage@0` swap task](https://learn.microsoft.com/azure/devops/pipelines/tasks/reference/azure-app-service-manage-v0).

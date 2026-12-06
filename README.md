@@ -16,7 +16,7 @@ language and includes common fixes.
 - Vite development server and fingerprinted production assets
 - Ruff, djLint, ESLint, Stylelint, Prettier, pytest, pip-audit, and npm audit
 - Shared VS Code recommendations, settings, debugger, and quality tasks
-- Azure Pipelines quality gates and App Service slot deployment
+- Azure Pipelines quality gates, one `dev` artifact, and App Service slot-swap promotion
 - Azure Repos pull-request and branch-policy setup instructions
 - Repository-wide GitHub Copilot instructions
 
@@ -150,6 +150,10 @@ azure-pipelines.yml      # validation, packaging, and deployments
 Read the [local development setup](docs/local-development-setup.md),
 [architecture and scaling](docs/architecture.md), [development and quality](docs/development.md), and
 [Azure DevOps setup](docs/azure-devops.md) before extending or deploying the application.
+
+The deployment pipeline builds the deployable ZIP once from `dev`, deploys it to the staging slot,
+and promotes that tested code by swapping staging with production after `main` passes the same quality
+checks. It never rebuilds a separate production artifact.
 
 ## Brand note
 
