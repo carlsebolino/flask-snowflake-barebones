@@ -77,8 +77,8 @@ This preserves the factory and supports multiple test instances.
 
 ## Frontend boundary
 
-Vite treats `frontend/src/main.js` as the only entry point. It imports Bootstrap JavaScript and the
-Sass theme. During development, Flask points at the Vite server. During build, Vite writes hashed
+Vite treats `frontend/src/main.js` as the only entry point. It imports the Sass theme and small
+client-side behaviors. During development, Flask points at the Vite server. During build, Vite writes hashed
 assets plus `.vite/manifest.json` under `app/static/dist`; `app/vite.py` resolves those hashes for
 Jinja.
 
@@ -86,6 +86,8 @@ Change global brand tokens in `frontend/src/styles/main.scss`. Prefer Bootstrap 
 components for feature layouts. If a feature needs substantial CSS or JavaScript, give it a module
 inside `frontend/src/components` and import that module from the entry point. Introduce a frontend
 framework only after the team records why the additional lifecycle and bundle cost are justified.
+Follow `docs/style-guide.md` for typography, color, borders, spacing, themes, and the approved font
+CDN integration point.
 
 ## Growth checkpoints
 

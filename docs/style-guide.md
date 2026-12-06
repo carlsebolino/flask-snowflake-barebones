@@ -1,0 +1,66 @@
+# Interface style guide
+
+This application uses a restrained, engineering-focused interface inspired by public Grundfos
+visual characteristics. It is not an official Grundfos design system. Use the rules below when
+adding pages or components so the application stays consistent and does not drift into a generic
+marketing-site style.
+
+## Typography and the Grundfos font
+
+The repository does not load, bundle, or redistribute proprietary font files. Until an approved
+font stylesheet is supplied, the interface uses Arial and Helvetica fallbacks.
+
+To use a licensed Grundfos font from your approved CDN:
+
+1. Add the CDN's stylesheet `<link>` inside the `<head>` of `app/templates/base.html`, before the
+   application stylesheet. Use the real URL supplied by your organization; do not commit tokens or
+   private credentials in the URL.
+2. In `frontend/src/styles/main.scss`, change `--app-font-family` to the exact family name declared
+   by that stylesheet, followed by the existing fallbacks. For example:
+
+   ```scss
+   --app-font-family: "Your Approved Grundfos Font Family", arial, "Helvetica Neue", sans-serif;
+   ```
+
+3. Run `npm run check`, then inspect headings, navigation, buttons, and body text in both themes and
+   at desktop and mobile widths.
+
+The `--bs-body-font-family` Bootstrap variable points to `--app-font-family`, so the selected family
+is inherited across Bootstrap components without repeating the font declaration.
+
+## Color
+
+- Use dark navy for the application header and primary structural surfaces.
+- Use Grundfos blue for links, text emphasis, and meaningful interactive states.
+- Use green, yellow, and red only when they communicate status or feedback.
+- Preserve sufficient contrast in both light and dark themes.
+- Do not use gradients, glowing effects, or decorative color bands.
+
+## Borders and separators
+
+Borders are structural, not decorative.
+
+- Use a thin neutral border to separate rows, sections, fields, or controls when spacing alone is
+  insufficient.
+- Do not add bright blue, cyan, or other accent-colored borders to headers, navigation, cards,
+  sidebars, or content panels.
+- Do not use a colored border as a page highlight or branding stripe.
+- Functional control borders are allowed, but their hover and focus states must remain accessible
+  and restrained.
+- Prefer spacing, typography, and background contrast before adding another border.
+
+## Layout and components
+
+- Start with Bootstrap layout utilities and accessible components.
+- Keep a clear information hierarchy, generous white space, compact type, and nearly square corners.
+- Prefer flat sections and simple lists over floating cards or dashboard tiles.
+- Avoid oversized marketing headlines, fake logos, decorative numbering, and unnecessary animation.
+- Keep route-specific CSS small. Promote reusable patterns into a component module only when more
+  than one page needs them.
+
+## Accessibility and themes
+
+- Preserve semantic headings, landmarks, labels, keyboard access, and visible focus indicators.
+- Treat focus styling as functional feedback, not decorative border highlighting.
+- Verify every new component in Bootstrap `light` and `dark` modes.
+- Check the mobile layout before considering a visual change complete.

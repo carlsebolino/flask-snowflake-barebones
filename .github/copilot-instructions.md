@@ -30,10 +30,13 @@ application-factory and blueprint organization. Preserve that architecture in ev
 - Keep the interface restrained and functional: clear hierarchy, generous white space, square
   edges, and limited decoration. Avoid gradients, floating cards, fake brand marks, and generic
   marketing-page patterns.
+- Treat borders as neutral structural separators. Do not add accent-colored border highlights,
+  branding stripes, or colored panel edges to headers, navigation, cards, sidebars, or content.
 - Preserve keyboard access, visible focus, semantic HTML, labels, and reduced-motion support.
 - Use plain JavaScript for small behavior. Add a framework only after an architecture decision.
-- The `Grundfos TheSans` name is a licensed-font hook. Do not add proprietary font files unless the
-  project has permission to distribute them.
+- Do not add local or bundled proprietary font files. An approved Grundfos font must be loaded from
+  the organization's CDN in `base.html`, with its family assigned through `--app-font-family` as
+  documented in `docs/style-guide.md`.
 
 ## Quality and delivery rules
 

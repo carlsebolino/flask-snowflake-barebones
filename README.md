@@ -148,8 +148,9 @@ azure-pipelines.yml      # validation, packaging, and deployments
 ```
 
 Read the [local development setup](docs/local-development-setup.md),
-[architecture and scaling](docs/architecture.md), [development and quality](docs/development.md), and
-[Azure DevOps setup](docs/azure-devops.md) before extending or deploying the application.
+[architecture and scaling](docs/architecture.md), [interface style guide](docs/style-guide.md),
+[development and quality](docs/development.md), and [Azure DevOps setup](docs/azure-devops.md) before
+extending or deploying the application.
 
 The deployment pipeline builds the deployable ZIP once from `dev`, deploys it to the staging slot,
 and promotes that tested code by swapping staging with production after `main` passes the same quality
@@ -158,6 +159,8 @@ checks. It never rebuilds a separate production artifact.
 ## Brand note
 
 The restrained navy, blue, white-space, and typography treatment is inspired by public Grundfos
-visual characteristics; it is not an official design system. CSS uses local font hooks for
-`Grundfos TheSans` and falls back to Arial/Helvetica when a licensed installation is unavailable.
-Proprietary font files and official brand assets are not distributed with this repository.
+visual characteristics; it is not an official design system. The application uses Arial/Helvetica
+fallbacks until an approved Grundfos font stylesheet is loaded from your organization's CDN and its
+family name is assigned to `--app-font-family`. Proprietary font files and official brand assets are
+not distributed with this repository. See the [interface style guide](docs/style-guide.md) for the
+CDN setup and visual rules.
