@@ -34,9 +34,10 @@ application-factory and blueprint organization. Preserve that architecture in ev
   branding stripes, or colored panel edges to headers, navigation, cards, sidebars, or content.
 - Preserve keyboard access, visible focus, semantic HTML, labels, and reduced-motion support.
 - Use plain JavaScript for small behavior. Add a framework only after an architecture decision.
-- Do not add local or bundled proprietary font files. An approved Grundfos font must be loaded from
-  the organization's CDN in `base.html`, with its family assigned through `--app-font-family` as
-  documented in `docs/style-guide.md`.
+- Do not add local or bundled proprietary font files. Load an approved Grundfos font from the
+  organization's CDN using either the HTML link or top-level SCSS import documented in
+  `docs/style-guide.md`, then assign its family through `--app-font-family`. Never enable both CDN
+  loading methods at the same time.
 
 ## Quality and delivery rules
 
@@ -48,5 +49,7 @@ application-factory and blueprint organization. Preserve that architecture in ev
   production without rebuilding. Pull requests and required validation apply to both branches.
 - Keep Web App and resource-group names in the `flask-app-shared` variable group and secrets in App
   Service settings. The service-connection name is the one intentional non-secret YAML identifier.
-- Update the relevant file under `docs/` whenever structure, local commands, configuration, or
-  deployment behavior changes.
+- Treat documentation as part of every change. Before proposing completion, update the relevant
+  README or file under `docs/` for every implementation, configuration, workflow, deployment, or
+  visual change, including small setup and styling changes. Never leave documentation for a later
+  task.

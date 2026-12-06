@@ -10,19 +10,43 @@ marketing-site style.
 The repository does not load, bundle, or redistribute proprietary font files. Until an approved
 font stylesheet is supplied, the interface uses Arial and Helvetica fallbacks.
 
-To use a licensed Grundfos font from your approved CDN:
+Use one of these two methods to load a licensed Grundfos font from your approved CDN. Do not use
+both, because that downloads the same stylesheet twice.
+
+### Option 1: HTML link
 
 1. Add the CDN's stylesheet `<link>` inside the `<head>` of `app/templates/base.html`, before the
    application stylesheet. Use the real URL supplied by your organization; do not commit tokens or
    private credentials in the URL.
-2. In `frontend/src/styles/main.scss`, change `--app-font-family` to the exact family name declared
-   by that stylesheet, followed by the existing fallbacks. For example:
+
+An HTML link is preferred when possible because the browser can discover the font stylesheet before
+it downloads the application CSS.
+
+### Option 2: SCSS import
+
+At the very top of `frontend/src/styles/main.scss`, replace the example URL in the commented font
+CDN line and uncomment it:
+
+```scss
+@import url("https://your-approved-font-cdn.example/grundfos-font.css");
+```
+
+Keep this CSS import before every other rule. A CSS `@import` is convenient because the CDN location
+and font-family selection live in one file, but it may start downloading slightly later than an
+HTML link.
+
+### Apply the family
+
+With either loading method:
+
+1. In `frontend/src/styles/main.scss`, change `--app-font-family` to the exact family name declared
+   by the CDN stylesheet, followed by the existing fallbacks. For example:
 
    ```scss
    --app-font-family: "Your Approved Grundfos Font Family", arial, "Helvetica Neue", sans-serif;
    ```
 
-3. Run `npm run check`, then inspect headings, navigation, buttons, and body text in both themes and
+2. Run `npm run check`, then inspect headings, navigation, buttons, and body text in both themes and
    at desktop and mobile widths.
 
 The `--bs-body-font-family` Bootstrap variable points to `--app-font-family`, so the selected family

@@ -56,6 +56,14 @@ Workspace settings do not install Python or npm packages. Every developer still 
 setup in the README. When the team upgrades a tool, update its pinned version and the lockfile in the
 same pull request.
 
+## Generated local files
+
+The `.coverage` file is created by Coverage.py when `pytest --cov=app` runs. It is a local data file
+that records which Python lines and branches executed so coverage reports can be calculated. It is
+not application source code, does not belong in a pull request, and is already excluded by
+`.gitignore`. It is safe to delete; the next coverage run creates it again. The `htmlcov/` directory
+is similarly generated only when an HTML coverage report is requested and is also ignored.
+
 ## Dependency changes
 
 Python runtime packages belong in `requirements.txt`; local and CI-only packages belong in
@@ -94,8 +102,9 @@ test fixture copied from production, pipeline YAML, or Copilot prompt.
 A pull request is ready when:
 
 - new behavior is covered by tests;
+- every implementation, configuration, workflow, or visual change updates the relevant README or
+  file under `docs/` in the same pull request;
 - Ruff, djLint, ESLint, Stylelint, and formatting checks pass;
 - production assets build successfully;
 - Python and npm audits have no high-severity failure;
-- configuration and architecture changes update the relevant docs;
 - generated `app/static/dist` files and local `.env` files are not committed.

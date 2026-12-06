@@ -1,3 +1,7 @@
+// Optional approved font CDN stylesheet. Keep a CSS import before every other rule.
+// Replace the example URL, uncomment the line, and update --app-font-family below.
+// @import url("https://your-approved-font-cdn.example/grundfos-font.css");
+
 // Grundfos-inspired design tokens: dark navy, clear blue, white space, and
 // compact industrial typography. Official assets are not redistributed here.
 $grundfos-blue: #0068b4;
