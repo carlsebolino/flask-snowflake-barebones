@@ -113,11 +113,16 @@ of importing vendor APIs throughout route modules. See
 [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md) for configuration,
 security boundaries, and examples.
 
-Route permissions are optional even when Entra sign-in is enabled. Product blueprints may import
-`permission_required` from `app.plugins.entra_auth.access`. Decorated views run unchanged while
-permission checks are disabled; when explicitly enabled, the access-control service resolves
-permissions from direct and inherited roles. This keeps the same blueprint code usable in the base
-template while allowing deployments to turn on centralized authorization.
+Route permissions are optional even when Entra sign-in is enabled: routes without a permission
+decorator remain unchanged. Product blueprints may import `permission_required` from
+`app.plugins.entra_auth.access`. A decorated view fails closed with HTTP 403 while permission checks
+are disabled; when explicitly enabled, the access-control service resolves permissions from direct
+and inherited roles. A deliberately public fallback requires the visible
+`allow_when_disabled=True` decorator option.
+
+Local development may use the in-memory user store. Production startup requires an importable
+`ENTRA_USER_STORE_FACTORY` (or a programmatically supplied store) so all Gunicorn workers and App
+Service instances share encrypted server-side identity and token state.
 
 ## Frontend boundary
 

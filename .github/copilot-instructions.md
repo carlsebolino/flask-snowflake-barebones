@@ -30,9 +30,14 @@ repository-wide instructions here without supporting agent instruction files.
   user-store, or query behavior.
 - Never serialize or log OAuth access tokens, refresh tokens, or client secrets. Keep tokens on the
   server-side user model, validate expiry before Snowflake use, and pass SQL values as parameters.
-- Use `permission_required` for optional route authorization. Keep enforcement disabled unless its
-  explicit setting is enabled, require Entra when it is enabled, derive permissions from direct and
-  inherited roles, and test anonymous, allowed, and denied behavior for protected routes.
+  Require a shared user-store factory whenever Entra runs in production.
+- Use `permission_required` for optional route authorization. A decorated route must fail closed
+  while enforcement is disabled unless a genuinely public fallback explicitly sets
+  `allow_when_disabled=True`. Require Entra when checks are enabled, derive permissions from direct
+  and inherited roles, return JSON 401 errors to API callers, and test anonymous, allowed, and denied
+  behavior for protected routes.
+- Keep logout as a CSRF-protected POST. Accept post-login destinations only when they are safe local
+  application paths.
 
 ## Frontend rules
 
@@ -60,7 +65,9 @@ repository-wide instructions here without supporting agent instruction files.
 - Format Python with Ruff, Jinja with djLint, and JS/SCSS/JSON/Markdown/YAML with Prettier.
 - Keep the Azure promotion model unchanged: only `dev` builds and publishes the deployment ZIP, then
   deploys it to the `staging` App Service slot. `main` reruns Quality and swaps that staging slot into
-  production without rebuilding. Pull requests and required validation apply to both branches.
+  production without rebuilding. Before every swap, require staging's swappable deployment marker to
+  match the reviewed `main` Git tree exactly. Pull requests and required validation apply to both
+  branches.
 - Keep Web App and resource-group names in the `flask-app-shared` variable group and secrets in App
   Service settings. The service-connection name is the one intentional non-secret YAML identifier.
 - Treat documentation as part of every change. Before proposing completion, update the relevant

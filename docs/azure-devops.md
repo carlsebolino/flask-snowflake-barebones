@@ -8,20 +8,22 @@
 
 The pipeline has one promotion model:
 
-| Git event                         | Pipeline behavior                               | Purpose                      |
-| --------------------------------- | ----------------------------------------------- | ---------------------------- |
-| Pull request to `dev`             | Quality stage only                              | Validate feature integration |
-| Push/merge to `dev`               | Quality, build one ZIP, deploy it to `staging`  | Shared development testing   |
-| Pull request from `dev` to `main` | Quality stage only                              | Production promotion review  |
-| Push/merge to `main`              | Quality, approval, swap `staging` to production | Promote the tested artifact  |
+| Git event                         | Pipeline behavior                                          | Purpose                       |
+| --------------------------------- | ---------------------------------------------------------- | ----------------------------- |
+| Pull request to `dev`             | Quality stage only                                         | Validate feature integration  |
+| Push/merge to `dev`               | Quality, build one ZIP, deploy and mark `staging`          | Shared development testing    |
+| Pull request from `dev` to `main` | Quality stage only                                         | Production promotion review   |
+| Push/merge to `main`              | Quality, verify staged Git tree, approval, production swap | Promote the reviewed artifact |
 
 Pull requests never deploy. `main` accepts promotion pull requests only from `dev`; the pipeline's
 first quality check rejects any other source branch targeting `main`.
 
 Only a successful non-PR `dev` run publishes the `webapp.zip` deployment artifact. The pipeline
-deploys that ZIP to the App Service `staging` slot. A `main` run does not create or download another
-ZIP: after its own quality checks and production approval, it swaps the live staging slot into
-production. This means the code tested in staging is the code that receives production traffic.
+deploys that ZIP to the App Service `staging` slot and records the source commit and Git tree as
+ordinary, swappable App Service settings. A `main` run does not create or download another ZIP. It
+first compares the reviewed `main` Git tree with the marker currently attached to staging; only an
+exact match can reach production approval and the slot swap. This blocks a stale staging deployment
+and also blocks a newer `dev` deployment that was not part of the reviewed promotion.
 
 ## 1. Create Azure resources
 
@@ -33,18 +35,26 @@ production. This means the code tested in staging is the code that receives prod
    - `SCM_DO_BUILD_DURING_DEPLOYMENT=1`
 4. Set the following on the staging slot and mark environment-specific values as deployment-slot
    settings (sticky):
-   - `APP_ENV=development`
+   - `APP_ENV=production`
    - `SECRET_KEY=<a different generated secret>`
    - `SCM_DO_BUILD_DURING_DEPLOYMENT=1`
 5. Do not set `VITE_DEV_SERVER_URL` in Azure. The pipeline builds static assets into the package.
 6. Configure the health-check path as `/health` for production and the slot.
 
+`APP_ENV=production` means “use secure deployed-server safeguards,” not “this slot receives live
+traffic.” Both Azure slots run Gunicorn and therefore use production-mode validation.
+
+The pipeline manages `DEPLOYED_GIT_COMMIT` and `DEPLOYED_GIT_TREE`. Do not create them manually and
+do not mark them as deployment-slot settings. They must swap with the deployed application content
+so the marker always describes the code in that slot.
+
 The optional Entra ID and Snowflake plugins remain off unless their feature flags are added to App
 Service Configuration. When enabling them, add the settings listed in
 [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md) to both environments.
 Mark secrets, exact redirect URIs, and other environment-specific values as deployment-slot settings
-so a production swap does not exchange them. Replace the local in-memory token store before using
-the two-worker Gunicorn command below.
+so a production swap does not exchange them. Enabling Entra in Azure also requires an importable
+`ENTRA_USER_STORE_FACTORY` backed by shared encrypted storage; production-mode startup rejects the
+local in-memory store before the two-worker Gunicorn command starts serving requests.
 
 The pipeline uses the following Linux App Service startup command. `main:app` means “load the Flask
 application named `app` from the root `main.py` module.”
@@ -60,8 +70,8 @@ service credentials; slot isolation is lost if it reuses production data credent
 
 1. In **Project settings → Service connections**, create an Azure Resource Manager connection scoped
    to the resource group. Grant access only to this pipeline when possible.
-2. Replace `YOUR-AZURE-SERVICE-CONNECTION` in the `AzureWebApp@1` deployment task and the
-   `AzureAppServiceManage@0` swap task with its exact name. Azure resource checks resolve service
+2. Replace every `YOUR-AZURE-SERVICE-CONNECTION` value in the `AzureWebApp@1`, `AzureCLI@2`, and
+   `AzureAppServiceManage@0` tasks with its exact name. Azure resource checks resolve service
    connections before runtime, so this value is deliberately not a variable.
 3. In **Pipelines → Library**, create a variable group named `flask-app-shared` with:
    - `azureWebAppName`: the Web App name, without the slot suffix;
@@ -149,15 +159,22 @@ describes how protected branches reject direct changes.
 1. Branch from `dev`: `git switch -c feature/short-description dev`.
 2. Push the feature branch and open a PR to `dev`.
 3. Fix checks and review comments, then complete the PR. The resulting `dev` build runs Quality,
-   creates the only deployment ZIP, publishes it, and deploys it to the staging slot.
+   creates the only deployment ZIP, publishes it, deploys it to the staging slot, and records the
+   deployed commit and Git tree on that slot.
 4. Verify the staging URL and `/health`. This is the exact deployed code that will be promoted.
 5. Open a PR from `dev` to `main`.
 6. After review and successful PR checks, complete it. The `main` branch build runs Quality again,
-   waits at the production-environment approval, then swaps staging with production. It does not
-   rebuild or download a deployment artifact.
+   verifies that staging has the exact same Git tree, waits at the production-environment approval,
+   then swaps staging with production. It does not rebuild or download a deployment artifact.
 7. Verify production and `/health`. After the swap, staging holds the previous production version.
-   If verification fails, run the swap again to restore that previous version while the team prepares
-   a corrective PR.
+   If verification fails, an authorized release administrator can swap the slots back through the
+   Azure portal as an audited emergency rollback while the team prepares a corrective PR. The normal
+   promotion pipeline intentionally refuses that old staging tree.
+
+If the revision comparison fails, do not bypass it. Confirm the intended changes are on `dev`, let a
+successful `dev` build redeploy staging, test that slot again, and create or refresh the `dev` to
+`main` promotion. The compared value is a Git tree hash: it represents all version-controlled file
+content, regardless of whether Azure Repos completed the PR with a merge or squash commit.
 
 ## 6. Why the pipeline builds only once
 
@@ -165,15 +182,17 @@ Rebuilding on `main` could resolve dependencies or produce frontend assets diffe
 already tested in staging. Building only on `dev` removes that difference:
 
 ```text
-dev quality → build webapp.zip once → deploy staging → verify
-main PR quality → main branch quality → approval → swap staging ↔ production
+dev quality → build webapp.zip once → deploy and mark staging → verify
+main PR quality → main quality → exact tree check → approval → swap staging ↔ production
 ```
 
 The `npm run check` command in Quality still performs a Vite build check on both branches and their
 PRs, but it does not publish a deployment artifact. Only the `Package` stage on `dev` publishes
 `webapp.zip`.
 
-App Service warms the source slot before routing production traffic. After a successful swap, the
-former production app is available in staging, which makes an immediate swap-back possible. See
+App Service warms the source slot before routing production traffic. The two revision markers are
+ordinary app settings, so they move with the application content during the swap. After a successful
+swap, the former production app and its marker are available in staging, which makes an authorized
+emergency swap-back possible. See
 Microsoft's [App Service deployment-slot behavior](https://learn.microsoft.com/azure/app-service/deploy-staging-slots)
 and the [`AzureAppServiceManage@0` swap task](https://learn.microsoft.com/azure/devops/pipelines/tasks/reference/azure-app-service-manage-v0).

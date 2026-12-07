@@ -29,29 +29,29 @@ the detailed reference only when you need it.
 
 These files sit at the top of the repository and control the whole project.
 
-| File                   | Plain-language purpose                                                                          | Change it when…                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `README.md`            | Front door to the repository: what it is, how to run it, and where to read next.                | The project summary, primary commands, or documentation links change.          |
-| `AGENTS.md`            | Starting instructions for AI coding agents.                                                     | Architecture, routing, verification, or documentation rules change.            |
-| `main.py`              | Creates the Flask application exposed as `main:app` for Flask and Gunicorn.                     | Usually never; application setup belongs in `app/__init__.py`.                 |
-| `config.py`            | Loads `.env` and operating-system environment values into Flask configuration.                  | A new setting is introduced or validation rules change.                        |
-| `azure-pipelines.yml`  | Defines pull-request checks, packaging, staging deployment, approval, and production slot swap. | The Azure build or release process changes. Update `docs/azure-devops.md` too. |
-| `requirements.txt`     | Exact Python packages needed while the deployed app runs.                                       | A runtime Python dependency is added, removed, or upgraded.                    |
-| `requirements-dev.txt` | Runtime packages plus tools used for tests, formatting, linting, and audits.                    | A Python development tool changes.                                             |
-| `package.json`         | Frontend packages and the `npm run dev`, `build`, `format`, `lint`, and `check` commands.       | A frontend dependency or npm command changes.                                  |
-| `package-lock.json`    | Exact resolved frontend dependency versions for repeatable installs.                            | npm updates it after an intentional package change; do not hand-edit it.       |
-| `pyproject.toml`       | Shared Ruff, pytest, coverage, and djLint rules.                                                | Python or Jinja quality rules change.                                          |
-| `vite.config.js`       | Tells Vite where source files live, which ports to use, and where to build assets.              | Frontend entry points, development server behavior, or build output changes.   |
-| `eslint.config.js`     | JavaScript linting rules and ignored generated folders.                                         | JavaScript quality rules change.                                               |
-| `stylelint.config.js`  | SCSS/CSS linting rules.                                                                         | Stylesheet quality rules change.                                               |
-| `.prettierrc.json`     | Formatting rules for JavaScript, SCSS, JSON, Markdown, and YAML.                                | The team's frontend/document formatting style changes.                         |
-| `.prettierignore`      | Files Prettier must not format, including Jinja templates handled by djLint.                    | A generated folder or separately formatted file type is introduced.            |
-| `.editorconfig`        | Basic whitespace and line-ending rules shared by editors.                                       | Repository-wide indentation or line-ending policy changes.                     |
-| `.gitignore`           | Local, generated, private, and cache files Git must not commit.                                 | A new generated or private file is introduced.                                 |
-| `.python-version`      | Records the shared Python major/minor version.                                                  | The project deliberately upgrades Python.                                      |
-| `.nvmrc`               | Records the shared Node.js major version.                                                       | The project deliberately upgrades Node.js.                                     |
-| `.flaskenv`            | Safe shared Flask CLI defaults; currently selects local port `5001`.                            | A non-secret Flask development default changes.                                |
-| `.env.example`         | Safe list of environment-variable names and example development values.                         | `config.py` gains or removes a setting. Never place real secrets here.         |
+| File                   | Plain-language purpose                                                                                                                | Change it when…                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `README.md`            | Front door to the repository: what it is, how to run it, and where to read next.                                                      | The project summary, primary commands, or documentation links change.          |
+| `AGENTS.md`            | Starting instructions for AI coding agents.                                                                                           | Architecture, routing, verification, or documentation rules change.            |
+| `main.py`              | Creates the Flask application exposed as `main:app` for Flask and Gunicorn.                                                           | Usually never; application setup belongs in `app/__init__.py`.                 |
+| `config.py`            | Loads `.env` and operating-system environment values into Flask configuration.                                                        | A new setting is introduced or validation rules change.                        |
+| `azure-pipelines.yml`  | Defines pull-request checks, one dev artifact, staging revision markers, exact-tree verification, approval, and production slot swap. | The Azure build or release process changes. Update `docs/azure-devops.md` too. |
+| `requirements.txt`     | Exact Python packages needed while the deployed app runs.                                                                             | A runtime Python dependency is added, removed, or upgraded.                    |
+| `requirements-dev.txt` | Runtime packages plus tools used for tests, formatting, linting, and audits.                                                          | A Python development tool changes.                                             |
+| `package.json`         | Frontend packages and the `npm run dev`, `build`, `format`, `lint`, and `check` commands.                                             | A frontend dependency or npm command changes.                                  |
+| `package-lock.json`    | Exact resolved frontend dependency versions for repeatable installs.                                                                  | npm updates it after an intentional package change; do not hand-edit it.       |
+| `pyproject.toml`       | Shared Ruff, pytest, coverage, and djLint rules.                                                                                      | Python or Jinja quality rules change.                                          |
+| `vite.config.js`       | Tells Vite where source files live, which ports to use, and where to build assets.                                                    | Frontend entry points, development server behavior, or build output changes.   |
+| `eslint.config.js`     | JavaScript linting rules and ignored generated folders.                                                                               | JavaScript quality rules change.                                               |
+| `stylelint.config.js`  | SCSS/CSS linting rules.                                                                                                               | Stylesheet quality rules change.                                               |
+| `.prettierrc.json`     | Formatting rules for JavaScript, SCSS, JSON, Markdown, and YAML.                                                                      | The team's frontend/document formatting style changes.                         |
+| `.prettierignore`      | Files Prettier must not format, including Jinja templates handled by djLint.                                                          | A generated folder or separately formatted file type is introduced.            |
+| `.editorconfig`        | Basic whitespace and line-ending rules shared by editors.                                                                             | Repository-wide indentation or line-ending policy changes.                     |
+| `.gitignore`           | Local, generated, private, and cache files Git must not commit.                                                                       | A new generated or private file is introduced.                                 |
+| `.python-version`      | Records the shared Python major/minor version.                                                                                        | The project deliberately upgrades Python.                                      |
+| `.nvmrc`               | Records the shared Node.js major version.                                                                                             | The project deliberately upgrades Node.js.                                     |
+| `.flaskenv`            | Safe shared Flask CLI defaults; currently selects local port `5001`.                                                                  | A non-secret Flask development default changes.                                |
+| `.env.example`         | Safe list of environment-variable names and example development values.                                                               | `config.py` gains or removes a setting. Never place real secrets here.         |
 
 ## Flask application files
 
@@ -61,9 +61,9 @@ These files sit at the top of the repository and control the whole project.
 | `app/vite.py`                             | Connects Flask/Jinja to Vite's development server or built asset manifest.                                | The frontend build integration changes.                                          |
 | `app/plugins/__init__.py`                 | Switchboard that initializes only the optional features enabled in configuration.                         | An optional plugin is added or its dependency order changes.                     |
 | `app/plugins/entra_auth/__init__.py`      | Wires Authlib, Flask-Login, the user store, role service, and auth routes into Flask.                     | Entra plugin startup or extension registration changes.                          |
-| `app/plugins/entra_auth/access.py`        | Provides optional `@permission_required` checks for HTML pages and API routes.                            | Route permission behavior or all/any matching changes.                           |
+| `app/plugins/entra_auth/access.py`        | Provides fail-closed `@permission_required` checks for HTML pages and JSON API routes.                    | Route permission behavior, fallback, or all/any matching changes.                |
 | `app/plugins/entra_auth/models.py`        | Defines user, role, permission, and OAuth token models attached to `current_user`.                        | Identity or access data carried inside the application changes.                  |
-| `app/plugins/entra_auth/routes.py`        | Provides optional `/auth/login`, `/auth/callback`, `/auth/logout`, and `/auth/me` routes.                 | The sign-in flow or safe identity response changes.                              |
+| `app/plugins/entra_auth/routes.py`        | Provides safe local login redirects, callback, CSRF-protected POST logout, and JSON identity routes.      | The sign-in, sign-out, redirect, or safe identity response changes.              |
 | `app/plugins/entra_auth/services.py`      | Resolves roles and permissions, validates tokens, and defines replaceable user storage.                   | Role, permission, token, or server-side storage behavior changes.                |
 | `app/plugins/snowflake_oauth/__init__.py` | Registers and exposes the optional Snowflake client.                                                      | Snowflake plugin startup or lookup changes.                                      |
 | `app/plugins/snowflake_oauth/client.py`   | Connects with the current user's OAuth token and returns rows or scalar values.                           | Snowflake connection or query-helper behavior changes.                           |
@@ -89,15 +89,16 @@ These files sit at the top of the repository and control the whole project.
 
 ## Tests and setup automation
 
-| File                                   | Plain-language purpose                                                                       | Change it when…                                              |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `tests/conftest.py`                    | Creates isolated Flask test applications and browser-like test clients.                      | Tests need another shared fixture.                           |
-| `tests/test_main.py`                   | Verifies routes, errors, production secret safety, and Vite asset behavior.                  | Application behavior changes or a regression needs coverage. |
-| `tests/test_entra_auth_plugin.py`      | Verifies disabled mode, sign-in, token attachment, and role inheritance.                     | Entra identity, token, or role behavior changes.             |
-| `tests/test_errors.py`                 | Verifies safe HTML/JSON errors, negotiation, headers, prefixes, and hidden 500 details.      | Shared error behavior or API detection changes.              |
-| `tests/test_permissions.py`            | Verifies optional checks, redirects, inherited access, all/any matching, and friendly 403s.  | Permission configuration or decorator behavior changes.      |
-| `tests/test_snowflake_oauth_plugin.py` | Verifies optional startup, OAuth connection settings, results, and cleanup.                  | Snowflake client or plug-in behavior changes.                |
-| `scripts/setup.ps1`                    | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.               |
+| File                                   | Plain-language purpose                                                                       | Change it when…                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `tests/conftest.py`                    | Creates isolated Flask test applications and browser-like test clients.                      | Tests need another shared fixture.                                 |
+| `tests/test_main.py`                   | Verifies routes, errors, production secret safety, and Vite asset behavior.                  | Application behavior changes or a regression needs coverage.       |
+| `tests/test_entra_auth_plugin.py`      | Verifies sign-in, safe redirects, CSRF logout, production storage, tokens, and roles.        | Entra identity, session, token, storage, or role behavior changes. |
+| `tests/test_errors.py`                 | Verifies safe HTML/JSON errors, negotiation, headers, prefixes, and hidden 500 details.      | Shared error behavior or API detection changes.                    |
+| `tests/test_permissions.py`            | Verifies fail-closed checks, JSON 401s, inherited access, matching, and friendly 403s.       | Permission configuration or decorator behavior changes.            |
+| `tests/test_pipeline.py`               | Verifies production swap ordering and the exact staged Git-tree gate.                        | Artifact promotion or deployment safety behavior changes.          |
+| `tests/test_snowflake_oauth_plugin.py` | Verifies optional startup, OAuth connection settings, results, and cleanup.                  | Snowflake client or plug-in behavior changes.                      |
+| `scripts/setup.ps1`                    | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.                     |
 
 ## VS Code and agent instructions
 

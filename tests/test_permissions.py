@@ -58,7 +58,7 @@ def sign_in(client, app, *role_codes: str) -> None:
         session["_fresh"] = True
 
 
-def test_permission_decorator_is_no_op_when_checks_are_disabled():
+def test_permission_decorator_fails_closed_when_checks_are_disabled():
     app = create_app(TestConfig)
 
     @app.get("/optional-page")
@@ -68,12 +68,26 @@ def test_permission_decorator_is_no_op_when_checks_are_disabled():
 
     response = app.test_client().get("/optional-page")
 
-    assert response.status_code == 200
-    assert response.text == "base template remains available"
+    assert response.status_code == 403
+    assert b"You do not have access to this page" in response.data
     assert "entra_access_control" not in app.extensions
 
 
-def test_permission_decorator_remains_optional_when_entra_is_enabled():
+def test_public_fallback_requires_an_explicit_decorator_option():
+    app = create_app(TestConfig)
+
+    @app.get("/public-fallback")
+    @permission_required("dashboard.view", allow_when_disabled=True)
+    def public_fallback():
+        return "deliberately public"
+
+    response = app.test_client().get("/public-fallback")
+
+    assert response.status_code == 200
+    assert response.text == "deliberately public"
+
+
+def test_permission_decorator_fails_closed_when_entra_is_enabled_without_checks():
     class EntraWithoutPermissionChecksConfig(PermissionTestConfig):
         ENTRA_PERMISSION_CHECKS_ENABLED = False
 
@@ -82,8 +96,7 @@ def test_permission_decorator_remains_optional_when_entra_is_enabled():
 
     response = app.test_client().get("/reports")
 
-    assert response.status_code == 200
-    assert response.text == "reports"
+    assert response.status_code == 403
     assert "snowflake_oauth" not in app.extensions
 
 
@@ -120,6 +133,21 @@ def test_anonymous_user_is_redirected_to_entra_login():
     assert response.status_code == 302
     assert "/auth/login" in response.location
     assert "next=" in response.location
+
+
+def test_anonymous_user_receives_json_401_for_marked_api_route():
+    app = create_app(PermissionTestConfig)
+    register_protected_routes(app)
+
+    response = app.test_client().get("/reports/data")
+
+    assert response.status_code == 401
+    assert response.is_json
+    assert response.get_json()["error"] == {
+        "code": 401,
+        "name": "Unauthorized",
+        "message": "Authentication is required.",
+    }
 
 
 def test_direct_role_permission_allows_page():

@@ -3,9 +3,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from flask import redirect
 
+import app.plugins.entra_auth as entra_auth_plugin
 from app import create_app
 from app.plugins.entra_auth.models import EntraUser, OAuthToken, Role
 from app.plugins.entra_auth.services import (
+    InMemoryUserStore,
     OAuthTokenService,
     OAuthTokenUnavailableError,
     RoleHierarchy,
@@ -42,6 +44,10 @@ class FakeOAuthClient:
         }
 
 
+def create_shared_test_store(_app):
+    return InMemoryUserStore()
+
+
 def test_plugins_are_not_registered_by_default(app, client):
     assert client.get("/auth/login").status_code == 404
     assert "entra_oauth" not in app.extensions
@@ -54,6 +60,35 @@ def test_entra_plugin_requires_configuration():
 
     with pytest.raises(RuntimeError, match="ENTRA_CLIENT_ID"):
         create_app(MissingEntraConfig)
+
+
+def test_production_entra_requires_a_shared_user_store():
+    class ProductionEntraConfig(EntraTestConfig):
+        APP_ENV = "production"
+        SECRET_KEY = "a-production-only-test-secret"
+
+    with pytest.raises(RuntimeError, match="ENTRA_USER_STORE_FACTORY"):
+        create_app(ProductionEntraConfig)
+
+
+def test_production_entra_loads_a_configured_user_store_factory(monkeypatch):
+    imported_references = []
+
+    def import_test_factory(reference):
+        imported_references.append(reference)
+        return create_shared_test_store
+
+    monkeypatch.setattr(entra_auth_plugin, "import_string", import_test_factory)
+
+    class ProductionEntraConfig(EntraTestConfig):
+        APP_ENV = "production"
+        SECRET_KEY = "a-production-only-test-secret"
+        ENTRA_USER_STORE_FACTORY = "company_auth.user_store:create_user_store"
+
+    app = create_app(ProductionEntraConfig)
+
+    assert isinstance(app.extensions["entra_user_store"], InMemoryUserStore)
+    assert imported_references == ["company_auth.user_store:create_user_store"]
 
 
 def test_entra_callback_attaches_token_and_resolves_roles(monkeypatch):
@@ -87,8 +122,70 @@ def test_entra_callback_attaches_token_and_resolves_roles(monkeypatch):
         stored_user = app.extensions["entra_user_store"].get("user-123")
         assert stored_user.oauth_token.access_token == "test-access-token"
 
-    assert client.get("/auth/logout").status_code == 302
+    assert client.get("/auth/logout").status_code == 405
+    assert client.post("/auth/logout").status_code == 400
+    assert app.extensions["entra_user_store"].get("user-123") is not None
+
+    with client.session_transaction() as browser_session:
+        browser_session["entra_logout_csrf_token"] = "test-logout-token"
+
+    logout_response = client.post(
+        "/auth/logout",
+        data={"csrf_token": "test-logout-token"},
+    )
+    assert logout_response.status_code == 302
     assert app.extensions["entra_user_store"].get("user-123") is None
+
+
+def test_logout_form_uses_a_session_bound_csrf_token(monkeypatch):
+    app = create_app(EntraTestConfig)
+    fake_client = FakeOAuthClient()
+    monkeypatch.setattr(app.extensions["entra_oauth"], "create_client", lambda _name: fake_client)
+    client = app.test_client()
+    client.get("/auth/callback")
+
+    page = client.get("/")
+
+    with client.session_transaction() as browser_session:
+        csrf_token = browser_session["entra_logout_csrf_token"]
+    assert csrf_token.encode() in page.data
+    assert b'method="post"' in page.data
+
+
+def test_anonymous_identity_endpoint_returns_json_401():
+    app = create_app(EntraTestConfig)
+
+    response = app.test_client().get("/auth/me")
+
+    assert response.status_code == 401
+    assert response.is_json
+    assert response.get_json()["error"]["message"] == "Authentication is required."
+
+
+@pytest.mark.parametrize(
+    "unsafe_next_url",
+    [
+        "https://attacker.example/path",
+        "//attacker.example/path",
+        "/\\attacker.example/path",
+        "/%5Cattacker.example/path",
+        "/%2Fattacker.example/path",
+        "/safe\nLocation: https://attacker.example",
+    ],
+)
+def test_login_rejects_unsafe_post_login_destinations(monkeypatch, unsafe_next_url):
+    app = create_app(EntraTestConfig)
+    monkeypatch.setattr(
+        app.extensions["entra_oauth"],
+        "create_client",
+        lambda _name: FakeOAuthClient(),
+    )
+    client = app.test_client()
+
+    client.get("/auth/login", query_string={"next": unsafe_next_url})
+
+    with client.session_transaction() as browser_session:
+        assert "entra_next_url" not in browser_session
 
 
 def test_callback_rejects_missing_verified_user_information(monkeypatch):

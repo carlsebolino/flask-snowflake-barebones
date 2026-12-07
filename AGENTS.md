@@ -55,12 +55,18 @@ generated locally.
   with a safe description for expected HTTP failures, preserve the original status and headers, and
   never expose exception text or tracebacks in HTML or JSON responses.
 - Keep optional integrations disabled by default. Entra tokens belong in the replaceable
-  server-side user store, never in the Flask client-side session or logs. Snowflake OAuth must use
-  the authenticated user's validated token and parameterized queries.
+  server-side user store, never in the Flask client-side session or logs. Production Entra startup
+  must require a shared store factory; the in-memory implementation is local-only. Snowflake OAuth
+  must use the authenticated user's validated token and parameterized queries.
 - Protect a page or endpoint with `app.plugins.entra_auth.access.permission_required`. Permission
-  checks must remain a separate explicit feature flag, resolve inherited roles through the shared
-  access-control service, and return the shared 403 page when access is denied. Add tests for both
-  allowed and denied paths whenever a route's required permissions change.
+  checks must remain a separate explicit feature flag and resolve inherited roles through the shared
+  access-control service. Decorated routes fail closed when checks are disabled; only a genuinely
+  public route may use the explicit `allow_when_disabled=True` fallback. JSON callers receive 401
+  instead of an HTML sign-in redirect. Add tests for anonymous, allowed, and denied paths whenever a
+  route's required permissions change.
+- Keep logout as a CSRF-protected POST and keep post-login redirects on safe local paths.
+- Keep the single-artifact Azure model, and never swap production until staging's recorded Git tree
+  exactly matches the reviewed `main` tree.
 - Edit source assets under `frontend/src`; Vite owns the generated production assets.
 - Follow `docs/style-guide.md`. Do not add decorative accent borders or proprietary font files.
 

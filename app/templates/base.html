@@ -24,6 +24,16 @@
         <nav class="app-navigation" aria-label="Main navigation">
           <a class="app-navigation__link active"
              href="{{ url_for('main.index') }}">Overview</a>
+          {% if config.ENTRA_AUTH_ENABLED and current_user.is_authenticated %}
+            <form method="post"
+                  action="{{ url_for('entra_auth.logout') }}"
+                  class="app-navigation__form">
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ entra_logout_csrf_token() }}">
+              <button class="app-navigation__link app-navigation__button" type="submit">Sign out</button>
+            </form>
+          {% endif %}
           <button class="theme-toggle"
                   type="button"
                   data-theme-toggle

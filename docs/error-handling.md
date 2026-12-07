@@ -209,7 +209,10 @@ boundary handles it:
 
 - a protected HTML page receives the friendly 403 template;
 - a protected JSON route marked with `@json_errors` receives the JSON envelope;
-- an anonymous user still follows Flask-Login's redirect to Entra sign-in.
+- an anonymous browser page follows the local Entra sign-in redirect;
+- an anonymous JSON route receives a JSON 401 response instead of HTML;
+- a decorated route fails closed with 403 while permission enforcement is disabled, unless the
+  route explicitly declares `allow_when_disabled=True` for a genuinely public fallback.
 
 Decorators can be combined as follows:
 
@@ -220,6 +223,9 @@ Decorators can be combined as follows:
 def api_data():
     return jsonify(items=[])
 ```
+
+The Entra `/auth/me` route uses the same marker, so an unsigned caller receives the standard JSON
+401 envelope. Authentication redirects are reserved for interactive HTML pages.
 
 ## Test new error behavior
 

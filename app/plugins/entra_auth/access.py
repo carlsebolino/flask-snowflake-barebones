@@ -17,12 +17,12 @@ ViewFunction = TypeVar("ViewFunction", bound=Callable[..., Any])
 def permission_required(
     *permission_codes: str,
     require_all: bool = True,
+    allow_when_disabled: bool = False,
 ) -> Callable[[ViewFunction], ViewFunction]:
-    """Protect a view when optional permission enforcement is enabled.
+    """Protect a view, failing closed unless public fallback is explicitly allowed.
 
-    Checks are an intentional no-op while ENTRA_PERMISSION_CHECKS_ENABLED is false. Once enabled,
-    anonymous users follow Flask-Login's Entra sign-in redirect and authenticated users without the
-    requested permission receive HTTP 403.
+    Once checks are enabled, anonymous page requests follow the Entra sign-in redirect and JSON
+    requests receive HTTP 401. Authenticated users without the requested permission receive 403.
     """
     if not permission_codes or any(
         not isinstance(code, str) or not code.strip() for code in permission_codes
@@ -34,7 +34,9 @@ def permission_required(
         @wraps(view_function)
         def wrapped_view(*args: Any, **kwargs: Any):
             if not current_app.config.get("ENTRA_PERMISSION_CHECKS_ENABLED", False):
-                return view_function(*args, **kwargs)
+                if allow_when_disabled:
+                    return view_function(*args, **kwargs)
+                abort(403, description="Permission checks are unavailable for this route.")
 
             if not current_user.is_authenticated:
                 return current_app.extensions["entra_login_manager"].unauthorized()

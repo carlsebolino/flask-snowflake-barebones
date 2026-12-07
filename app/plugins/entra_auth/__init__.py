@@ -1,9 +1,14 @@
 """Optional Microsoft Entra ID authentication plugin."""
 
-from authlib.integrations.flask_client import OAuth
-from flask import Flask
-from flask_login import LoginManager
+from collections.abc import Callable
+from typing import cast
 
+from authlib.integrations.flask_client import OAuth
+from flask import Flask, abort, redirect, request, url_for
+from flask_login import LoginManager
+from werkzeug.utils import import_string
+
+from app.errors.responses import request_uses_json_errors
 from app.plugins.entra_auth.services import (
     AccessControlService,
     InMemoryUserStore,
@@ -17,7 +22,7 @@ def init_entra_auth(app: Flask) -> None:
     """Configure Authlib, Flask-Login, role resolution, and the auth blueprint."""
     _validate_config(app)
 
-    user_store: UserStore = app.config.get("ENTRA_USER_STORE") or InMemoryUserStore()
+    user_store = _create_user_store(app)
     role_hierarchy = RoleHierarchy(app.config["ENTRA_ROLE_HIERARCHY"])
     access_control = AccessControlService(
         role_hierarchy,
@@ -40,6 +45,13 @@ def init_entra_auth(app: Flask) -> None:
     login_manager.login_view = "entra_auth.login"
     login_manager.init_app(app)
 
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        if request_uses_json_errors():
+            abort(401, description="Authentication is required.")
+        next_url = request.full_path.removesuffix("?")
+        return redirect(url_for("entra_auth.login", next=next_url))
+
     @login_manager.user_loader
     def load_user(user_id: str):
         return user_store.get(user_id)
@@ -51,9 +63,44 @@ def init_entra_auth(app: Flask) -> None:
     app.extensions["entra_token_service"] = token_service
     app.extensions["entra_login_manager"] = login_manager
 
-    from app.plugins.entra_auth.routes import bp
+    from app.plugins.entra_auth.routes import bp, logout_csrf_token
 
+    app.add_template_global(logout_csrf_token, "entra_logout_csrf_token")
     app.register_blueprint(bp)
+
+
+def _create_user_store(app: Flask) -> UserStore:
+    configured_store = app.config.get("ENTRA_USER_STORE")
+    if configured_store is not None:
+        return _validate_user_store(configured_store)
+
+    factory_reference = app.config.get("ENTRA_USER_STORE_FACTORY")
+    if factory_reference:
+        factory = _resolve_user_store_factory(factory_reference)
+        return _validate_user_store(factory(app))
+
+    if str(app.config["APP_ENV"]).casefold() == "production":
+        raise RuntimeError(
+            "Entra authentication in production requires ENTRA_USER_STORE_FACTORY or an "
+            "ENTRA_USER_STORE backed by shared server-side storage."
+        )
+    return InMemoryUserStore()
+
+
+def _resolve_user_store_factory(reference: object) -> Callable[[Flask], object]:
+    factory = import_string(reference) if isinstance(reference, str) else reference
+    if not callable(factory):
+        raise RuntimeError("ENTRA_USER_STORE_FACTORY must resolve to a callable.")
+    return cast(Callable[[Flask], object], factory)
+
+
+def _validate_user_store(store: object) -> UserStore:
+    required_methods = ("get", "save", "delete")
+    if any(not callable(getattr(store, method_name, None)) for method_name in required_methods):
+        raise RuntimeError(
+            "The Entra user store must provide callable get, save, and delete methods."
+        )
+    return cast(UserStore, store)
 
 
 def _metadata_url(app: Flask) -> str:

@@ -7,7 +7,7 @@ repository in one of four modes:
 | Mode                        | Entra auth | Permission checks | Snowflake | Result                                                  |
 | --------------------------- | ---------- | ----------------- | --------- | ------------------------------------------------------- |
 | Flask starter only          | `false`    | `false`           | `false`   | No optional integration is registered.                  |
-| Entra authentication        | `true`     | `false`           | `false`   | Adds sign-in, identity details, roles, and permissions. |
+| Entra authentication        | `true`     | `false`           | `false`   | Adds identity; decorated routes remain closed.          |
 | Entra with route protection | `true`     | `true`            | `false`   | Enforces `@permission_required` on decorated views.     |
 | Entra plus Snowflake        | `true`     | either            | `true`    | Passes the current user's OAuth token to Snowflake too. |
 
@@ -26,16 +26,18 @@ plugin only when its feature flag is true.
 7. When Snowflake is enabled, `SnowflakeOAuthClient` takes the token from `current_user` and opens a
    connection with `authenticator="oauth"`.
 
-Permission checks are a separate explicit switch. A decorated route behaves normally while
-`ENTRA_PERMISSION_CHECKS_ENABLED=false`. When the switch is true, the decorator uses the user's
-direct and inherited roles to resolve application permissions.
+Permission checks are a separate explicit switch. A route without `@permission_required` is
+unaffected. A decorated route fails closed with HTTP 403 while
+`ENTRA_PERMISSION_CHECKS_ENABLED=false`; it never becomes public merely because a deployment
+setting is absent. When the switch is true, the decorator uses the user's direct and inherited roles
+to resolve application permissions.
 
 The default user store is an in-memory implementation intended for local development, a prototype,
 or a single process. It is erased on restart and is not shared by multiple Gunicorn workers or App
-Service instances. Before production use, implement the `UserStore` contract with an approved
-encrypted database or distributed cache and provide it as `ENTRA_USER_STORE` in application
-configuration. Do not move access or refresh tokens into Flask's normal client-side session cookie;
-that cookie is signed but not encrypted.
+Service instances. When Entra is enabled with `APP_ENV=production`, application startup therefore
+requires `ENTRA_USER_STORE_FACTORY` or a programmatically supplied `ENTRA_USER_STORE`. Do not move
+access or refresh tokens into Flask's normal client-side session cookie; that cookie is signed but
+not encrypted.
 
 ## One-time Entra and Snowflake administration
 
@@ -134,6 +136,7 @@ token itself.
 | `ENTRA_ROLE_PERMISSIONS`          | JSON mapping each effective role to one permission string or a list.         |
 | `ENTRA_REDIRECT_URI`              | Optional exact callback URL, recommended when Azure proxy detection differs. |
 | `ENTRA_TOKEN_EXPIRY_SKEW_SECONDS` | Rejects tokens close to expiry; defaults to 60 seconds.                      |
+| `ENTRA_USER_STORE_FACTORY`        | Import path for the required shared production user-store factory.           |
 | `SNOWFLAKE_OAUTH_ENABLED`         | Registers the Snowflake client; requires Entra authentication.               |
 | `SNOWFLAKE_ACCOUNT`               | Required Snowflake account identifier.                                       |
 | `SNOWFLAKE_USER`                  | Optional username override; blank uses the signed-in identity.               |
@@ -145,6 +148,44 @@ token itself.
 If `ENTRA_SERVER_METADATA_URL` is blank, the plugin derives Microsoft's tenant-specific discovery
 URL. Enabling a plugin with a missing required setting stops startup with a readable error instead
 of failing during a request.
+
+## Provide shared user storage in production
+
+The local `InMemoryUserStore` is deliberately accepted only outside production. Each Gunicorn
+worker has separate memory, so using it with two workers would make a user appear signed in on one
+request and signed out on another. Restarts and App Service scale-out would also discard tokens.
+
+Create an application-specific adapter that implements the small `UserStore` contract:
+
+```python
+class UserStore:
+    def get(self, user_id: str): ...
+    def save(self, user): ...
+    def delete(self, user_id: str): ...
+```
+
+Then expose a factory that accepts the Flask application and returns that adapter. For example, an
+organization-owned module could contain:
+
+```python
+def create_user_store(app):
+    return EncryptedRedisUserStore(
+        connection_url=app.config["ENTRA_STORE_URL"],
+        encryption_key=app.config["ENTRA_STORE_ENCRYPTION_KEY"],
+    )
+```
+
+The class names above are examples; this starter intentionally does not choose the organization's
+database, cache, encryption, or retention implementation. Add its settings through root `config.py`
+and `.env.example`, keep real credentials in App Service, and configure the import path:
+
+```dotenv
+ENTRA_USER_STORE_FACTORY=company_auth.user_store:create_user_store
+```
+
+The module must be part of the deployment and the returned object must provide callable `get`,
+`save`, and `delete` methods. Startup stops before serving requests if the factory is absent in
+production or returns an invalid object.
 
 ## Roles: one value, many values, and inheritance
 
@@ -193,7 +234,7 @@ The behavior depends on configuration:
 
 | Situation                                    | Result                                                      |
 | -------------------------------------------- | ----------------------------------------------------------- |
-| Permission checks are disabled               | The decorator is a no-op and the view runs normally.        |
+| Permission checks are disabled               | The decorated route fails closed with HTTP 403.             |
 | Checks enabled, but visitor is not signed in | Flask-Login redirects the visitor to `/auth/login`.         |
 | Signed in with every requested permission    | The view runs normally.                                     |
 | Signed in without every requested permission | Flask returns HTTP 403 and the friendly access-denied page. |
@@ -217,6 +258,20 @@ def shared_page():
     ...
 ```
 
+Only when a route is intentionally public in the base starter, opt into that fallback explicitly:
+
+```python
+@bp.get("/public-example")
+@permission_required("reports.view", allow_when_disabled=True)
+def public_example():
+    ...
+```
+
+This option should be rare and visible in code review. Do not use it for private data, account
+details, administrative actions, or Snowflake queries. For a JSON route, combine `@json_errors`
+with `@permission_required`: an anonymous caller receives the shared JSON 401 envelope instead of
+an HTML login redirect.
+
 Permissions such as `reports.view` are application capabilities, not Entra or Snowflake roles.
 `ENTRA_ROLE_PERMISSIONS` connects the concepts. An `Admin` that inherits `Developer` and `Reader`
 receives permissions assigned at all three levels. Unknown roles and permissions grant nothing. An
@@ -226,6 +281,17 @@ accidentally unprotected route.
 The decorator is independent of the Snowflake plugin and can protect any HTML page or API route. If
 a protected route also queries Snowflake, grant a permission such as `snowflake.query` and keep
 Snowflake's own role and object privileges configured as a second security boundary.
+
+## Sign out safely
+
+The header renders a small sign-out form for an authenticated user. It sends `POST /auth/logout`
+with a random token bound to the user's Flask session. A missing or incorrect token receives HTTP
+400, and `GET /auth/logout` receives HTTP 405. Using POST plus the token prevents another website,
+an embedded image, or browser prefetch from silently signing the user out.
+
+Post-login destinations are also restricted to local application paths. Absolute URLs, protocol-
+relative paths, backslashes, encoded slash/backslash prefixes, and control characters are ignored;
+after sign-in the user returns to the application home page instead.
 
 ## Query Snowflake
 
@@ -282,8 +348,9 @@ Add a test for every new protected route, especially when changing a required pe
 - Mark environment-specific secrets and callback settings as deployment-slot settings so a slot swap
   does not exchange them.
 - Use an exact HTTPS `ENTRA_REDIRECT_URI` in each environment and register every URI in Entra.
-- Replace `InMemoryUserStore` before running multiple Gunicorn workers or multiple App Service
-  instances. Store tokens encrypted and apply an appropriate retention policy.
+- Set `ENTRA_USER_STORE_FACTORY` in both slots before enabling Entra. The factory must return shared
+  server-side storage suitable for multiple Gunicorn workers and App Service instances. Store tokens
+  encrypted and apply an appropriate retention policy.
 - Do not log token mappings, access tokens, refresh tokens, client secrets, or `.env` contents.
 - Confirm that the Entra token audience and issuer match the Snowflake security integration before
   diagnosing query permissions.
@@ -295,9 +362,10 @@ Add a test for every new protected route, especially when changing a required pe
 | App stops during startup                     | Read the missing-setting error and compare `.env` with `.env.example`.                         |
 | Entra says the redirect URI does not match   | Register the exact callback URL, including scheme, host, port, and path.                       |
 | `/auth/me` has no roles                      | Confirm app-role assignment and `ENTRA_ROLE_CLAIM`; groups are not automatically app roles.    |
-| A decorated page is open to everyone         | Confirm `ENTRA_PERMISSION_CHECKS_ENABLED=true` in that environment.                            |
+| A decorated page receives HTTP 403           | Enable reviewed permission mappings, or explicitly mark a genuinely public fallback.           |
 | A signed-in user receives HTTP 403           | Compare `/auth/me` with `ENTRA_ROLE_PERMISSIONS` and the decorator's required values.          |
-| User becomes signed out after restart        | The local in-memory store was cleared; use a production server-side `UserStore`.               |
+| Production stops and asks for a user store   | Set `ENTRA_USER_STORE_FACTORY` to the shared encrypted store factory.                          |
+| Local user becomes signed out after restart  | The development-only in-memory store was cleared; sign in again.                               |
 | Snowflake reports invalid audience or issuer | Compare Entra token configuration with the Snowflake External OAuth integration.               |
 | Snowflake reports an unauthorized role       | Verify the delegated scope and leave `SNOWFLAKE_ROLE` blank unless the integration permits it. |
 | Snowflake client says the token is expired   | Sign in again; the starter does not silently refresh tokens.                                   |

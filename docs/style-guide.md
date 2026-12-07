@@ -84,6 +84,9 @@ Borders are structural, not decorative.
 - Keep a clear information hierarchy, generous white space, compact type, and nearly square corners.
 - Prefer flat sections and simple lists over floating cards or dashboard tiles.
 - Avoid oversized marketing headlines, fake logos, decorative numbering, and unnecessary animation.
+- Style state-changing navigation actions, such as sign out, as compact forms that match adjacent
+  links. Keep the semantic POST form and CSRF token; visual consistency must not turn the action
+  back into a GET link.
 - Keep route-specific CSS small. Promote reusable patterns into a component module only when more
   than one page needs them.
 

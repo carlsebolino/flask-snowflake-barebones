@@ -58,6 +58,8 @@ class Config:
     ENTRA_ROLE_PERMISSIONS = os.environ.get("ENTRA_ROLE_PERMISSIONS", "{}")
     ENTRA_REDIRECT_URI = os.environ.get("ENTRA_REDIRECT_URI") or None
     ENTRA_TOKEN_EXPIRY_SKEW_SECONDS = int(os.environ.get("ENTRA_TOKEN_EXPIRY_SKEW_SECONDS", "60"))
+    ENTRA_USER_STORE_FACTORY = os.environ.get("ENTRA_USER_STORE_FACTORY") or None
+    ENTRA_USER_STORE = None
 
     # Optional Snowflake client plugin. It reuses the current Entra user's OAuth token.
     SNOWFLAKE_OAUTH_ENABLED = _environment_flag("SNOWFLAKE_OAUTH_ENABLED")
@@ -77,4 +79,6 @@ class TestConfig(Config):
     ENTRA_ROLE_HIERARCHY = "{}"
     ENTRA_PERMISSION_CHECKS_ENABLED = False
     ENTRA_ROLE_PERMISSIONS = "{}"
+    ENTRA_USER_STORE_FACTORY = None
+    ENTRA_USER_STORE = None
     SNOWFLAKE_OAUTH_ENABLED = False

@@ -152,6 +152,17 @@ code {
   text-underline-offset: 0.45rem;
 }
 
+.app-navigation__form {
+  margin: 0;
+}
+
+.app-navigation__button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+
 .theme-toggle {
   padding: 0.4rem 0.7rem;
   border: 1px solid rgb(255 255 255 / 55%);

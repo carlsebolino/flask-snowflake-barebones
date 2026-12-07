@@ -166,8 +166,9 @@ maintained file, including configuration, tests, editor settings, documentation,
 private files. The [documentation home](docs/README.md) provides reading paths by role and task.
 
 The deployment pipeline builds the deployable ZIP once from `dev`, deploys it to the staging slot,
-and promotes that tested code by swapping staging with production after `main` passes the same quality
-checks. It never rebuilds a separate production artifact.
+records its Git revision, and promotes that tested code only when staging's Git tree exactly matches
+the reviewed `main` tree. It then swaps staging with production and never rebuilds a separate
+production artifact.
 
 ## Brand note
 
