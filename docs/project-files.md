@@ -17,6 +17,7 @@ the detailed reference only when you need it.
 | Change colors, spacing, fonts, or themes | `frontend/src/styles/main.scss` and `docs/style-guide.md` |
 | Add small browser behavior               | `frontend/src/main.js`                                    |
 | Add a page or API endpoint               | `app/<feature>/routes.py` and `docs/architecture.md`      |
+| Change HTML or JSON error behavior       | `app/errors/` and `docs/error-handling.md`                |
 | Add an environment setting               | `config.py` and `.env.example`                            |
 | Enable Entra ID or Snowflake OAuth       | `app/plugins/` and `docs/optional-entra-snowflake.md`     |
 | Add or update tests                      | `tests/`                                                  |
@@ -69,12 +70,14 @@ These files sit at the top of the repository and control the whole project.
 | `app/main/__init__.py`                    | Declares the `main` blueprint.                                                                            | The blueprint name or URL prefix changes.                                        |
 | `app/main/routes.py`                      | Owns the home page and `/health` endpoint.                                                                | These routes change; create a new sibling blueprint for a separate product area. |
 | `app/errors/__init__.py`                  | Declares the shared error blueprint.                                                                      | Shared error registration changes.                                               |
-| `app/errors/handlers.py`                  | Renders friendly pages for HTTP 403, 404, and 500 errors.                                                 | Error handling behavior changes.                                                 |
+| `app/errors/handlers.py`                  | Preserves HTTP status/headers and renders safe HTML or structured JSON errors.                            | Error payloads, templates, or status handling changes.                           |
+| `app/errors/responses.py`                 | Marks JSON routes and decides whether the current error should be HTML or JSON.                           | API detection, path prefixes, or content negotiation changes.                    |
 | `app/templates/base.html`                 | Shared HTML shell containing metadata, header, navigation, theme control, assets, and footer.             | A site-wide page element or approved font CDN link changes.                      |
 | `app/templates/index.html`                | Content of the application overview page.                                                                 | The home page content or structure changes.                                      |
 | `app/templates/errors/403.html`           | Page shown when a signed-in user lacks a required permission.                                             | The access-denied explanation changes.                                           |
 | `app/templates/errors/404.html`           | Page shown when a URL does not exist.                                                                     | The not-found message changes.                                                   |
 | `app/templates/errors/500.html`           | Page shown after an unexpected server error.                                                              | The server-error message changes.                                                |
+| `app/templates/errors/http_error.html`    | Generic friendly page for HTTP statuses without a tailored template.                                      | The fallback error-page presentation changes.                                    |
 | `app/static/dist/`                        | Generated, fingerprinted CSS/JavaScript produced by Vite.                                                 | Never edit it. Run `npm run build`; CI generates it for deployment.              |
 
 ## Frontend source files
@@ -91,6 +94,7 @@ These files sit at the top of the repository and control the whole project.
 | `tests/conftest.py`                    | Creates isolated Flask test applications and browser-like test clients.                      | Tests need another shared fixture.                           |
 | `tests/test_main.py`                   | Verifies routes, errors, production secret safety, and Vite asset behavior.                  | Application behavior changes or a regression needs coverage. |
 | `tests/test_entra_auth_plugin.py`      | Verifies disabled mode, sign-in, token attachment, and role inheritance.                     | Entra identity, token, or role behavior changes.             |
+| `tests/test_errors.py`                 | Verifies safe HTML/JSON errors, negotiation, headers, prefixes, and hidden 500 details.      | Shared error behavior or API detection changes.              |
 | `tests/test_permissions.py`            | Verifies optional checks, redirects, inherited access, all/any matching, and friendly 403s.  | Permission configuration or decorator behavior changes.      |
 | `tests/test_snowflake_oauth_plugin.py` | Verifies optional startup, OAuth connection settings, results, and cleanup.                  | Snowflake client or plug-in behavior changes.                |
 | `scripts/setup.ps1`                    | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.               |
@@ -114,6 +118,7 @@ These files sit at the top of the repository and control the whole project.
 | `docs/local-development-setup.md`  | Step-by-step Windows setup for a first-time or non-technical user.                        |
 | `docs/project-files.md`            | This file-by-file reference.                                                              |
 | `docs/architecture.md`             | Why the app uses a factory and blueprints, and how to scale it.                           |
+| `docs/error-handling.md`           | How page and API failures become safe, useful HTML or JSON responses.                     |
 | `docs/optional-entra-snowflake.md` | How to enable, configure, use, secure, and troubleshoot the optional plugins.             |
 | `docs/style-guide.md`              | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                |
 | `docs/development.md`              | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                    |

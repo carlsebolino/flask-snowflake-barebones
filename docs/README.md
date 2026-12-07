@@ -10,6 +10,7 @@ one job, so you do not need to read everything before getting started.
 | New to development               | [Local development setup](local-development-setup.md)               | Install the tools, start the app, and solve common setup problems.                |
 | Trying to understand the folders | [Project files in plain language](project-files.md)                 | Learn what every maintained file does and which files are generated or private.   |
 | Adding Flask behavior            | [Architecture and scaling](architecture.md)                         | Add blueprints, configuration, services, and integrations in the correct place.   |
+| Handling route or API errors     | [Graceful error handling](error-handling.md)                        | Return safe HTML pages or consistent JSON while preserving HTTP semantics.        |
 | Adding Entra or Snowflake        | [Optional Entra and Snowflake plugins](optional-entra-snowflake.md) | Enable sign-in, permission-protected routes, and token-based queries safely.      |
 | Changing the interface           | [Interface style guide](style-guide.md)                             | Apply the typography, color, spacing, border, theme, and accessibility rules.     |
 | Running or fixing quality checks | [Development and quality](development.md)                           | Use the formatters, linters, tests, audits, and VS Code tasks.                    |
@@ -24,6 +25,7 @@ README.md
       ├─ local-development-setup.md first-time setup
       ├─ project-files.md           file and folder reference
       ├─ architecture.md            application design
+      ├─ error-handling.md          graceful page and JSON API failures
       ├─ optional-entra-snowflake.md optional authentication and data access
       ├─ style-guide.md             interface design rules
       ├─ development.md             quality and tooling

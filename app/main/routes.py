@@ -1,5 +1,6 @@
 from flask import jsonify, render_template
 
+from app.errors.responses import json_errors
 from app.main import bp
 
 
@@ -9,5 +10,6 @@ def index() -> str:
 
 
 @bp.get("/health")
+@json_errors
 def health():
     return jsonify(status="ok")

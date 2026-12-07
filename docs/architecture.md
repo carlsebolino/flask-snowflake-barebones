@@ -80,6 +80,18 @@ When the app needs SQLAlchemy, Flask-Migrate, login handling, caching, or simila
 
 This preserves the factory and supports multiple test instances.
 
+## Shared error boundary
+
+The `errors` blueprint registers application-wide handlers for standard HTTP exceptions and safe
+500 responses. The same handler preserves the original status and protocol headers, then selects a
+friendly Jinja page or the shared JSON envelope. API selection uses an explicit `@json_errors`
+marker, configured path prefixes, JSON request bodies, or the client's `Accept` header.
+
+Do not duplicate broad error handlers inside product blueprints. A route should call `abort` with an
+appropriate status and safe description, then let the shared boundary format the response. Read
+[Graceful error handling for pages and JSON APIs](error-handling.md) before adding error behavior or
+a JSON endpoint.
+
 ## Optional plugin boundary
 
 Features that the starter must run without belong under `app/plugins/`. The application factory
@@ -134,5 +146,6 @@ CDN integration point.
 
 - [Project files in plain language](project-files.md)
 - [Development and quality](development.md)
+- [Graceful error handling](error-handling.md)
 - [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md)
 - [Interface style guide](style-guide.md)

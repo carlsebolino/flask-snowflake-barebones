@@ -14,6 +14,7 @@ code review. Keep both files aligned and avoid conflicting rules.
 1. Read `docs/project-files.md` to understand what each maintained file owns.
 2. Read the document that matches the task:
    - application structure: `docs/architecture.md`
+   - HTML and JSON error handling: `docs/error-handling.md`
    - optional Entra ID and Snowflake OAuth: `docs/optional-entra-snowflake.md`
    - local setup: `docs/local-development-setup.md`
    - quality and tools: `docs/development.md`
@@ -37,6 +38,7 @@ code review. Keep both files aligned and avoid conflicting rules.
 | Local developer automation              | `.vscode/` or `scripts/`                              |
 | Azure build and deployment              | `azure-pipelines.yml` and `docs/azure-devops.md`      |
 | Optional identity and Snowflake access  | `app/plugins/` and `docs/optional-entra-snowflake.md` |
+| HTML pages or JSON API errors           | `app/errors/` and `docs/error-handling.md`            |
 
 Do not edit `app/static/dist`, `node_modules`, `.venv`, cache folders, or `.coverage`. They are
 generated locally.
@@ -49,6 +51,9 @@ generated locally.
 - Load environment variables only through root `config.py`; never commit `.env` or other secrets.
 - Keep route handlers small. Put reusable decisions in services and external integrations in
   adapters when those layers become necessary.
+- Let `app/errors/` own application-wide failures. Mark JSON routes with `json_errors`, use `abort`
+  with a safe description for expected HTTP failures, preserve the original status and headers, and
+  never expose exception text or tracebacks in HTML or JSON responses.
 - Keep optional integrations disabled by default. Entra tokens belong in the replaceable
   server-side user store, never in the Flask client-side session or logs. Snowflake OAuth must use
   the authenticated user's validated token and parameterized queries.

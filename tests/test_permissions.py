@@ -2,6 +2,7 @@ import pytest
 from flask import Flask
 
 from app import create_app
+from app.errors.responses import json_errors
 from app.plugins.entra_auth.access import permission_required
 from app.plugins.entra_auth.models import EntraUser, Role
 from config import TestConfig
@@ -36,6 +37,12 @@ def register_protected_routes(app: Flask) -> None:
     @permission_required("dashboard.view", "reports.export", require_all=False)
     def reports_or_dashboard():
         return "reports or dashboard"
+
+    @app.get("/reports/data")
+    @json_errors
+    @permission_required("reports.export")
+    def report_data():
+        return {"items": []}
 
 
 def sign_in(client, app, *role_codes: str) -> None:
@@ -155,6 +162,21 @@ def test_missing_permission_returns_friendly_forbidden_page():
 
     assert response.status_code == 403
     assert b"You do not have access to this page" in response.data
+
+
+def test_missing_permission_returns_json_for_marked_api_route():
+    app = create_app(PermissionTestConfig)
+    register_protected_routes(app)
+    client = app.test_client()
+    sign_in(client, app, "Reader")
+
+    response = client.get("/reports/data")
+
+    assert response.status_code == 403
+    error = response.get_json()["error"]
+    assert error["code"] == 403
+    assert error["name"] == "Forbidden"
+    assert error["message"]
 
 
 def test_any_permission_mode_accepts_one_matching_permission():

@@ -22,6 +22,9 @@ repository-wide instructions here without supporting agent instruction files.
 - Keep route handlers thin. Move reusable business logic into service modules and external-system
   code into adapters.
 - Add or update pytest coverage for behavior changes. Tests must use the application factory.
+- Keep application-wide error formatting in `app/errors/`. Use `@json_errors` for JSON routes outside
+  configured API prefixes, raise expected failures with `abort`, preserve HTTP status and headers,
+  and never serialize internal exceptions or tracebacks to clients. Follow `docs/error-handling.md`.
 - Keep optional features under `app/plugins/` and disabled by default. For the included Entra and
   Snowflake plugins, read `docs/optional-entra-snowflake.md` before changing identity, role, token,
   user-store, or query behavior.

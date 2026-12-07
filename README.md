@@ -12,6 +12,7 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 | Understand what every file and folder is for                | [Project files in plain language](docs/project-files.md)                 |
 | Browse all available guides                                 | [Documentation home](docs/README.md)                                     |
 | Add Flask features without breaking the structure           | [Architecture and scaling](docs/architecture.md)                         |
+| Handle page and API failures consistently                   | [Graceful error handling](docs/error-handling.md)                        |
 | Add optional Entra sign-in or Snowflake OAuth               | [Optional Entra and Snowflake plugins](docs/optional-entra-snowflake.md) |
 | Change fonts, colors, spacing, or components                | [Interface style guide](docs/style-guide.md)                             |
 | Configure pull requests and Azure deployment                | [Azure DevOps setup](docs/azure-devops.md)                               |
@@ -20,6 +21,7 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 ## What is included
 
 - Flask application factory with `main` and `errors` blueprints
+- Graceful HTML error pages and a consistent JSON error envelope for API routes
 - Miguel Grinberg-style root `config.py`, `.env` loading, and `.env.example`
 - Bootstrap customized with Grundfos-inspired colors, type, spacing, and light/dark themes
 - Vite development server and fingerprinted production assets

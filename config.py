@@ -21,6 +21,14 @@ def _environment_flag(name: str, *, default: bool = False) -> bool:
     raise ValueError(f"{name} must be true or false, not {value!r}.")
 
 
+def _environment_csv(name: str, *, default: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """Read a comma-separated environment variable into a clean tuple."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return tuple(item.strip() for item in value.split(",") if item.strip())
+
+
 class Config:
     """Application settings loaded once from the process environment."""
 
@@ -31,6 +39,10 @@ class Config:
     VITE_MANIFEST_PATH = os.environ.get(
         "VITE_MANIFEST_PATH",
         str(BASE_DIR / "app" / "static" / "dist" / ".vite" / "manifest.json"),
+    )
+    JSON_ERROR_PATH_PREFIXES = _environment_csv(
+        "JSON_ERROR_PATH_PREFIXES",
+        default=("/api",),
     )
 
     # Optional Microsoft Entra ID authentication plugin.
