@@ -17,7 +17,7 @@ one job, so you do not need to read everything before getting started.
 | Adding Entra or Snowflake        | [Optional Entra and Snowflake plugins](optional-entra-snowflake.md) | Enable sign-in, permission-protected routes, and token-based queries safely.      |
 | Changing the interface           | [Interface style guide](style-guide.md)                             | Apply the typography, color, spacing, border, theme, and accessibility rules.     |
 | Running or fixing quality checks | [Development and quality](development.md)                           | Use the formatters, linters, tests, audits, and VS Code tasks.                    |
-| Configuring releases             | [Azure DevOps setup](azure-devops.md)                               | Protect branches, validate pull requests, and deploy to staging automatically.    |
+| Configuring releases             | [Azure DevOps setup](azure-devops.md)                               | Protect branches and automate staging deployments and verified production swaps.  |
 | An AI coding agent               | [`AGENTS.md`](../AGENTS.md)                                         | Follow the repository routing, safety, verification, and documentation contract.  |
 
 ## How the guides fit together

@@ -80,9 +80,9 @@ repository-wide instructions here without supporting agent instruction files.
 - Before proposing completion, run `ruff check .`, `ruff format --check .`, both djLint checks,
   `pytest --cov=app`, and `npm run check`.
 - Format Python with Ruff, Jinja with djLint, and JS/SCSS/JSON/Markdown/YAML with Prettier.
-- Keep Azure deployment automatic and limited to the `staging` slot. A successful `dev` CI run
-  publishes one deployment ZIP and deploys it. Runs on `main` and pull-request validation run
-  Quality only.
+- Keep Azure releases automatic. Successful `dev` CI publishes one deployment ZIP and deploys it to
+  staging. Successful `main` CI swaps staging into production only when staging's recorded Git tree
+  matches `main`. Serialize staging deployments and swaps, and keep pull requests Quality-only.
 - Treat database release work as a separately controlled operation. Never execute destructive
   database actions, production migrations, or production seeders without explicit authorization;
   never assume access to Azure DevOps, App Service, secrets, or deployed databases. Preserve

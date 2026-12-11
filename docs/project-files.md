@@ -38,7 +38,7 @@ These files sit at the top of the repository and control the whole project.
 | `AGENTS.md`            | Starting instructions for AI coding agents.                                                                                           | Architecture, routing, verification, or documentation rules change.            |
 | `main.py`              | Creates the Flask application exposed as `main:app` for Flask and Gunicorn.                                                           | Usually never; application setup belongs in `app/__init__.py`.                 |
 | `config.py`            | Loads `.env` and operating-system environment values into Flask configuration.                                                        | A new setting is introduced or validation rules change.                        |
-| `azure-pipelines.yml`  | Defines pull-request checks and deploys a single ZIP artifact to the App Service `staging` slot after successful `dev` CI validation. | The Azure build or release process changes. Update `docs/azure-devops.md` too. |
+| `azure-pipelines.yml`  | Validates pull requests, deploys the ZIP to staging on `dev`, and verifies the staged Git tree before a swap to production on `main`. | The Azure build or release process changes. Update `docs/azure-devops.md` too. |
 | `requirements.txt`     | Exact Python packages needed while the deployed app runs.                                                                             | A runtime Python dependency is added, removed, or upgraded.                    |
 | `requirements-dev.txt` | Runtime packages plus tools used for tests, formatting, linting, and audits.                                                          | A Python development tool changes.                                             |
 | `package.json`         | Frontend packages and the `npm run dev`, `build`, `format`, `lint`, and `check` commands.                                             | A frontend dependency or npm command changes.                                  |
@@ -99,7 +99,7 @@ These files sit at the top of the repository and control the whole project.
 | `tests/test_entra_auth_plugin.py`      | Verifies sign-in, safe redirects, CSRF logout, production storage, tokens, and roles.        | Entra identity, session, token, storage, or role behavior changes. |
 | `tests/test_errors.py`                 | Verifies safe HTML/JSON errors, negotiation, headers, prefixes, and hidden 500 details.      | Shared error behavior or API detection changes.                    |
 | `tests/test_permissions.py`            | Verifies fail-closed checks, JSON 401s, inherited access, matching, and friendly 403s.       | Permission configuration or decorator behavior changes.            |
-| `tests/test_pipeline.py`               | Verifies the `dev` CI conditions and the staging-only deployment target.                     | Artifact packaging or deployment behavior changes.                 |
+| `tests/test_pipeline.py`               | Checks CI branch conditions, staging markers, and the verified production swap.              | Artifact packaging or deployment behavior changes.                 |
 | `tests/test_snowflake_oauth_plugin.py` | Verifies optional startup, OAuth connection settings, results, and cleanup.                  | Snowflake client or plug-in behavior changes.                      |
 | `scripts/setup.ps1`                    | One-command Windows setup: creates `.venv`, installs packages, and creates a private `.env`. | First-time setup steps or dependencies change.                     |
 
@@ -129,7 +129,7 @@ These files sit at the top of the repository and control the whole project.
 | `docs/optional-entra-snowflake.md` | How to enable, configure, use, secure, and troubleshoot the optional plugins.                                |
 | `docs/style-guide.md`              | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                                   |
 | `docs/development.md`              | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                                       |
-| `docs/azure-devops.md`             | Azure resources, branch policies, pull-request checks, and automatic staging deployment.                     |
+| `docs/azure-devops.md`             | Azure resources, branch policies, staging deployment, and automatic production promotion.                    |
 
 ## Local, generated, or private files
 

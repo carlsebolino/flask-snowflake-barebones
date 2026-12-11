@@ -364,8 +364,8 @@ deployed application versions must both work with the same schema throughout dep
 
 ## Delivery and production safety
 
-The existing pipeline builds one ZIP and deploys it to staging after successful `dev` CI. Future
-database-enabled releases need a separate database lifecycle:
+The pipeline builds one ZIP for staging on `dev` and verifies the staged Git tree before swapping
+to production on `main`. Database-enabled releases need a separate database lifecycle:
 
 1. CI installs the approved driver, runs backend tests, upgrades a clean disposable database, and
    runs `flask db check` after loading every model.
@@ -373,8 +373,8 @@ database-enabled releases need a separate database lifecycle:
    downgrade or forward-fix plan, and backup/recovery prerequisite.
 3. One controlled deployment job or operator acquires the team's migration lock and runs the
    approved migration. Web workers, slot startup, health checks, and warm-up never run migrations.
-4. For a future production release, verify both the old and incoming application versions are
-   compatible with the production schema. Prefer expand-and-contract changes across releases.
+4. Before the production swap, verify both the old and incoming application versions are compatible
+   with the production schema. Prefer expand-and-contract changes across releases.
 5. Approved production reference data is seeded as a separate, audited action. Demo seeders never
    run in staging or production.
 

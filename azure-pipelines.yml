@@ -136,35 +136,129 @@ stages:
             displayName: Publish deployment artifact
             artifact: $(artifactName)
 
-  - stage: DeployDevelopment
-    displayName: Deploy dev to staging slot
-    dependsOn: Package
+  - stage: Deploy
+    displayName: Deploy to App Service
+    dependsOn:
+      - Quality
+      - Package
+    # Both branches update the same slots. Keep staging deployments out of the verify-and-swap window.
+    lockBehavior: sequential
     condition: >-
       and(
-        succeeded(),
+        not(canceled()),
         in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+        eq(dependencies.Quality.result, 'Succeeded'),
+        or(
+          and(eq(variables['Build.SourceBranch'], 'refs/heads/dev'), eq(dependencies.Package.result, 'Succeeded')),
+          and(eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(dependencies.Package.result, 'Skipped'))
+        )
       )
     jobs:
-      - deployment: DeployStagingSlot
-        displayName: Deploy staging slot
-        environment: flask-development
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - download: current
-                  artifact: $(artifactName)
+      - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
+          - deployment: DeployStagingSlot
+            displayName: Deploy staging slot
+            environment: flask-development
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                      fetchDepth: 1
 
-                - task: AzureWebApp@1
-                  displayName: Deploy to App Service staging slot
-                  inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
-                    appType: webAppLinux
-                    appName: $(azureWebAppName)
-                    deployToSlotOrASE: true
-                    resourceGroupName: $(azureResourceGroup)
-                    slotName: staging
-                    package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
-                    startUpCommand: >-
-                      gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
+                    - download: current
+                      artifact: $(artifactName)
+
+                    - task: AzureCLI@2
+                      displayName: Invalidate the previous staging revision before deployment
+                      inputs:
+                        azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |
+                          set -euo pipefail
+                          az webapp config appsettings set \
+                            --name "$AZURE_WEB_APP_NAME" \
+                            --resource-group "$AZURE_RESOURCE_GROUP" \
+                            --slot staging \
+                            --settings DEPLOYED_APP_GIT_TREE=pending \
+                            --output none
+                      env:
+                        AZURE_WEB_APP_NAME: $(azureWebAppName)
+                        AZURE_RESOURCE_GROUP: $(azureResourceGroup)
+
+                    - task: AzureWebApp@1
+                      displayName: Deploy to App Service staging slot
+                      inputs:
+                        azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                        appType: webAppLinux
+                        appName: $(azureWebAppName)
+                        deployToSlotOrASE: true
+                        resourceGroupName: $(azureResourceGroup)
+                        slotName: staging
+                        package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
+                        startUpCommand: >-
+                          gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
+
+                    - task: AzureCLI@2
+                      displayName: Record the deployed Git tree on staging
+                      inputs:
+                        azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |
+                          set -euo pipefail
+                          deployed_tree=$(git rev-parse 'HEAD^{tree}')
+                          az webapp config appsettings set \
+                            --name "$AZURE_WEB_APP_NAME" \
+                            --resource-group "$AZURE_RESOURCE_GROUP" \
+                            --slot staging \
+                            --settings DEPLOYED_APP_GIT_TREE="$deployed_tree" \
+                            --output none
+                      env:
+                        AZURE_WEB_APP_NAME: $(azureWebAppName)
+                        AZURE_RESOURCE_GROUP: $(azureResourceGroup)
+
+      - ${{ else }}:
+          - job: PromoteProduction
+            displayName: Verify staging and swap to production
+            steps:
+              - checkout: self
+                fetchDepth: 1
+
+              - task: AzureCLI@2
+                displayName: Compare staging and main Git trees
+                inputs:
+                  azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                  scriptType: bash
+                  scriptLocation: inlineScript
+                  inlineScript: |
+                    set -euo pipefail
+                    reviewed_tree=$(git rev-parse 'HEAD^{tree}')
+                    staged_tree=$(az webapp config appsettings list \
+                      --name "$AZURE_WEB_APP_NAME" \
+                      --resource-group "$AZURE_RESOURCE_GROUP" \
+                      --slot staging \
+                      --query "[?name=='DEPLOYED_APP_GIT_TREE'].value | [0]" \
+                      --output tsv)
+
+                    if [[ "$staged_tree" != "$reviewed_tree" ]]; then
+                      echo "Staging does not contain the Git tree reviewed on main."
+                      echo "Expected: $reviewed_tree. Staging: ${staged_tree:-missing}."
+                      echo "Deploy the matching dev revision successfully before retrying promotion."
+                      exit 1
+                    fi
+
+                    echo "Staging matches the reviewed main tree: $reviewed_tree."
+                env:
+                  AZURE_WEB_APP_NAME: $(azureWebAppName)
+                  AZURE_RESOURCE_GROUP: $(azureResourceGroup)
+
+              - task: AzureAppServiceManage@0
+                displayName: Swap staging with production
+                inputs:
+                  azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                  Action: Swap Slots
+                  WebAppName: $(azureWebAppName)
+                  ResourceGroupName: $(azureResourceGroup)
+                  SourceSlot: staging
+                  SwapWithProduction: true

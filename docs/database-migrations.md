@@ -202,9 +202,9 @@ validate, then add the final constraint or remove the old column in a later rele
 
 ## Production release procedure
 
-The current application pipeline builds and deploys to staging after successful `dev` CI. If the
-team adds a production release workflow, execute production database changes as a controlled release
-action within that workflow.
+The application pipeline deploys to staging on `dev` and verifies the staged Git tree before swapping
+to production on `main`. When an application release requires a production database change, complete
+that change as a controlled action before the swap.
 
 Before production:
 

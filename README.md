@@ -30,7 +30,8 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 - Vite development server and fingerprinted production assets
 - Ruff, djLint, ESLint, Stylelint, Prettier, pytest, pip-audit, and npm audit
 - Shared VS Code recommendations, settings, debugger, and quality tasks
-- Azure Pipelines quality checks and automatic App Service staging deployment after merges to `dev`
+- Azure Pipelines quality checks, automatic staging deployment from `dev`, and verified production
+  slot swaps from `main`
 - Azure Repos pull-request and branch-policy setup instructions
 - Repository-wide GitHub Copilot instructions
 - Optional Microsoft Entra ID authentication, route permissions, and Snowflake OAuth client,
@@ -170,9 +171,10 @@ This is only the high-level map. The [project file reference](docs/project-files
 maintained file, including configuration, tests, editor settings, documentation, and generated or
 private files. The [documentation home](docs/README.md) provides reading paths by role and task.
 
-After a merge to `dev` passes Quality, the pipeline publishes one deployment ZIP and deploys it
-automatically to the App Service `staging` slot. Runs on `main` and pull-request validation run
-Quality only.
+After a merge to `dev` passes Quality, the pipeline publishes one deployment ZIP and deploys it to
+the App Service `staging` slot. A merge to `main` reruns Quality and swaps staging into production
+automatically when staging's recorded Git tree matches `main`. Pull requests run Quality only.
+See [Azure DevOps setup](docs/azure-devops.md) for the release sequence.
 
 ## Optional relational backend
 
