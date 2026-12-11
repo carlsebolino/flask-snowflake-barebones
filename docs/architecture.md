@@ -80,6 +80,12 @@ When the app needs SQLAlchemy, Flask-Migrate, login handling, caching, or simila
 
 This preserves the factory and supports multiple test instances.
 
+Relational persistence is not installed or required by the current starter. When a feature needs
+it, follow [Backend development with Flask and SQLAlchemy](backend-development.md) for the shared
+extension, configuration, model, service, transaction, testing, and deployment conventions. Use the
+linked migration and seeding runbooks rather than inventing feature-specific database lifecycle
+commands.
+
 ## Shared error boundary
 
 The `errors` blueprint registers application-wide handlers for standard HTTP exceptions and safe
@@ -142,7 +148,8 @@ CDN integration point.
 
 - Add a service layer when route handlers start making decisions rather than translating HTTP.
 - Add adapter interfaces before integrating Snowflake, queues, email, or third-party APIs.
-- Add a database migration tool before the first persistent schema reaches a shared environment.
+- Add Flask-Migrate with the first persistent schema, commit the migration repository, and validate
+  its revisions against an isolated database before any schema reaches a shared environment.
 - Split pipeline templates only after more than one application consumes the same steps.
 - Replace in-process work with a queue when a request would otherwise wait on slow or retryable work.
 - Add structured logging and telemetry before production traffic, keeping credentials in App Service.
@@ -151,6 +158,9 @@ CDN integration point.
 
 - [Project files in plain language](project-files.md)
 - [Development and quality](development.md)
+- [Backend development with Flask and SQLAlchemy](backend-development.md)
+- [Database migrations](database-migrations.md)
+- [Database seeding](database-seeding.md)
 - [Graceful error handling](error-handling.md)
 - [Optional Entra ID and Snowflake OAuth plugins](optional-entra-snowflake.md)
 - [Interface style guide](style-guide.md)

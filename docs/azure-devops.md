@@ -148,12 +148,6 @@ Microsoft's [branch policy overview](https://learn.microsoft.com/azure/devops/re
 explains the pull-request requirement, and its [pull-request permissions guide](https://learn.microsoft.com/azure/devops/repos/git/about-pull-requests)
 describes how protected branches reject direct changes.
 
-## Related guides
-
-- [Architecture and scaling](architecture.md)
-- [Development and quality](development.md)
-- [Project files in plain language](project-files.md)
-
 ## 5. Day-to-day release flow
 
 1. Branch from `dev`: `git switch -c feature/short-description dev`.
@@ -196,3 +190,100 @@ swap, the former production app and its marker are available in staging, which m
 emergency swap-back possible. See
 Microsoft's [App Service deployment-slot behavior](https://learn.microsoft.com/azure/app-service/deploy-staging-slots)
 and the [`AzureAppServiceManage@0` swap task](https://learn.microsoft.com/azure/devops/pipelines/tasks/reference/azure-app-service-manage-v0).
+
+## 7. Future database-enabled releases
+
+The current starter has no required relational database, Flask-SQLAlchemy dependency, migration
+repository, or seed commands. Do not add database tasks to `azure-pipelines.yml` until a reviewed
+feature implements the optional pattern in
+[Backend development with Flask and SQLAlchemy](backend-development.md). Preserve the existing
+single application artifact and exact-tree promotion gate when that happens.
+
+### Decide the environment topology first
+
+Record whether the staging slot and production use separate databases or intentionally share a
+database:
+
+- **Separate databases:** use separate credentials and mark each database setting as an App Service
+  deployment-slot setting so it stays with its intended environment during a swap. Validate the
+  exact migration against staging, but recognize that production remains a separate execution.
+- **Shared database:** both the currently deployed and incoming application versions can run at the
+  same time against one schema. Every release must therefore use backward-compatible
+  expand-and-contract migrations and explicitly test both versions' compatibility.
+
+Provide database settings through App Service application settings, a managed identity flow, or an
+approved secret reference. Do not place connection strings in pipeline YAML, application artifacts,
+plain-text variable groups, or revision scripts. Confirm slot-stickiness deliberately; a slot swap
+must not move an environment-specific database credential to the wrong slot.
+
+### Extend CI without using a deployed database
+
+The Quality stage for database-enabled code should provision a disposable database or isolated
+schema using the selected test engine, then:
+
+1. install the pinned driver, Flask-SQLAlchemy, and Flask-Migrate dependencies;
+2. run model, constraint, CRUD, transaction, endpoint, query-loading, and business-logic tests;
+3. run `flask --app main:app db upgrade` against a clean database;
+4. run `flask --app main:app db current` and `flask --app main:app db check`;
+5. run seeder idempotency, rollback, dependency-order, and environment-guard tests; and
+6. destroy the disposable database or schema even when validation fails.
+
+Never aim CI at staging or production. Where practical, use the same engine and major version as
+production so SQLite or another substitute does not hide dialect, constraint, or migration
+differences. Keep these validations inside the existing Quality stage so pull requests to both
+`dev` and `main` receive the same gates.
+
+### Execute migrations as one controlled action
+
+Keep database migration execution separate from application package deployment and initialization.
+Add a deployment job or documented operator step only after the owning team defines:
+
+- an Azure DevOps environment approval for the target database;
+- an exclusive deployment lock, database advisory lock, or equivalent control that prevents two
+  jobs from migrating concurrently;
+- least-privilege credentials and the exact reviewed application revision used for the command;
+- backup and restore prerequisites, recovery-time and recovery-point expectations, and abort rules;
+- observability for migration duration, locks, errors, and the resulting database revision; and
+- a forward-fix, supported downgrade, or restore plan that acknowledges possible data loss.
+
+The authorized job runs `flask --app main:app db upgrade` once, verifies the resulting revision and
+application health, and only then permits promotion. Gunicorn startup, `create_app()`, health checks,
+slot warm-up, and every web instance must remain migration-free. Retries must inspect the recorded
+revision and retain the single-run lock rather than blindly starting another migration.
+
+### Coordinate schema and slot swaps
+
+Prefer expand-and-contract releases:
+
+1. expand the schema with additions that are safe for the old application;
+2. deploy code that tolerates both old and new shapes, then backfill and verify as needed; and
+3. remove old structures only in a later release after every deployed version has stopped using
+   them.
+
+Before the production swap, prove both the current production application and the incoming staging
+application are compatible with the production schema. Do not assume swapping back the application
+also rolls back the database: after a schema change, the previous application may no longer be safe.
+Favor a forward corrective release. Use `flask db downgrade` only when that exact revision has a
+reviewed, tested, approved, and non-destructive downgrade path.
+
+### Keep seeding explicit
+
+Production seeders run as a separate audited deployment action after migration compatibility is
+verified. Execute only the named approved reference-data command, record inserted, updated, and
+skipped counts, and require the safeguards in [Database seeding](database-seeding.md). Never run demo
+or combined development seeders in staging or production, and never trigger a seeder from application
+startup or slot warm-up.
+
+These are documented future controls, not current pipeline behavior. Implementing them requires a
+separate reviewed change to dependencies, configuration, tests, Azure resources or service
+connections, environment approvals/locks, and `azure-pipelines.yml`. Repository instructions do not
+grant access to create or modify those external resources.
+
+## Related guides
+
+- [Architecture and scaling](architecture.md)
+- [Backend development with Flask and SQLAlchemy](backend-development.md)
+- [Database migrations](database-migrations.md)
+- [Database seeding](database-seeding.md)
+- [Development and quality](development.md)
+- [Project files in plain language](project-files.md)

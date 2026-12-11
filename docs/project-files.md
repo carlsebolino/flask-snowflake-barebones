@@ -17,6 +17,9 @@ the detailed reference only when you need it.
 | Change colors, spacing, fonts, or themes | `frontend/src/styles/main.scss` and `docs/style-guide.md` |
 | Add small browser behavior               | `frontend/src/main.js`                                    |
 | Add a page or API endpoint               | `app/<feature>/routes.py` and `docs/architecture.md`      |
+| Plan a relational database extension     | `docs/backend-development.md`                             |
+| Change a database schema                 | `docs/database-migrations.md`                             |
+| Add reference or development seed data   | `docs/database-seeding.md`                                |
 | Change HTML or JSON error behavior       | `app/errors/` and `docs/error-handling.md`                |
 | Add an environment setting               | `config.py` and `.env.example`                            |
 | Enable Entra ID or Snowflake OAuth       | `app/plugins/` and `docs/optional-entra-snowflake.md`     |
@@ -113,17 +116,20 @@ These files sit at the top of the repository and control the whole project.
 
 ## Documentation files
 
-| File                               | What it explains                                                                          |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `docs/README.md`                   | Documentation menu and recommended reading paths.                                         |
-| `docs/local-development-setup.md`  | Step-by-step Windows setup for a first-time or non-technical user.                        |
-| `docs/project-files.md`            | This file-by-file reference.                                                              |
-| `docs/architecture.md`             | Why the app uses a factory and blueprints, and how to scale it.                           |
-| `docs/error-handling.md`           | How page and API failures become safe, useful HTML or JSON responses.                     |
-| `docs/optional-entra-snowflake.md` | How to enable, configure, use, secure, and troubleshoot the optional plugins.             |
-| `docs/style-guide.md`              | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                |
-| `docs/development.md`              | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                    |
-| `docs/azure-devops.md`             | Azure resources, branch policies, pull-request checks, staging, and production promotion. |
+| File                               | What it explains                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `docs/README.md`                   | Documentation menu and recommended reading paths.                                                            |
+| `docs/local-development-setup.md`  | Step-by-step Windows setup for a first-time or non-technical user.                                           |
+| `docs/project-files.md`            | This file-by-file reference.                                                                                 |
+| `docs/architecture.md`             | Why the app uses a factory and blueprints, and how to scale it.                                              |
+| `docs/backend-development.md`      | Authoritative optional Flask-SQLAlchemy backend structure, configuration, models, tests, and delivery rules. |
+| `docs/database-migrations.md`      | Flask-Migrate setup, schema revision workflow, conflict handling, validation, and production safety.         |
+| `docs/database-seeding.md`         | Idempotent Flask CLI seeding patterns, data categories, environment guards, tests, and approvals.            |
+| `docs/error-handling.md`           | How page and API failures become safe, useful HTML or JSON responses.                                        |
+| `docs/optional-entra-snowflake.md` | How to enable, configure, use, secure, and troubleshoot the optional plugins.                                |
+| `docs/style-guide.md`              | Typography, CDN fonts, colors, borders, layout, themes, and accessibility.                                   |
+| `docs/development.md`              | Formatter, linter, test, audit, VS Code, and definition-of-done rules.                                       |
+| `docs/azure-devops.md`             | Azure resources, branch policies, pull-request checks, staging, and production promotion.                    |
 
 ## Local, generated, or private files
 

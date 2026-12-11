@@ -12,6 +12,9 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 | Understand what every file and folder is for                | [Project files in plain language](docs/project-files.md)                 |
 | Browse all available guides                                 | [Documentation home](docs/README.md)                                     |
 | Add Flask features without breaking the structure           | [Architecture and scaling](docs/architecture.md)                         |
+| Extend the app with an optional relational database         | [Backend development](docs/backend-development.md)                       |
+| Create or operate database schema migrations                | [Database migrations](docs/database-migrations.md)                       |
+| Add controlled reference or development data                | [Database seeding](docs/database-seeding.md)                             |
 | Handle page and API failures consistently                   | [Graceful error handling](docs/error-handling.md)                        |
 | Add optional Entra sign-in or Snowflake OAuth               | [Optional Entra and Snowflake plugins](docs/optional-entra-snowflake.md) |
 | Change fonts, colors, spacing, or components                | [Interface style guide](docs/style-guide.md)                             |
@@ -32,6 +35,8 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 - Repository-wide GitHub Copilot instructions
 - Optional Microsoft Entra ID authentication, route permissions, and Snowflake OAuth client,
   disabled by default
+- An opt-in Flask-SQLAlchemy, Flask-Migrate, migration, and seeding extension pattern for teams that
+  need a relational backend; no database dependency or connection is required by the starter
 
 ## First setup on Windows
 
@@ -169,6 +174,20 @@ The deployment pipeline builds the deployable ZIP once from `dev`, deploys it to
 records its Git revision, and promotes that tested code only when staging's Git tree exactly matches
 the reviewed `main` tree. It then swaps staging with production and never rebuilds a separate
 production artifact.
+
+## Optional relational backend
+
+The repository intentionally does not install Flask-SQLAlchemy or Flask-Migrate, register database
+commands, define example business entities, or require a database connection. When a real feature
+needs relational persistence, use [Backend development with Flask and SQLAlchemy](docs/backend-development.md)
+as the authoritative implementation pattern.
+
+That guide preserves the existing application factory and blueprints while adding one shared,
+factory-initialized extension boundary. The focused [migration](docs/database-migrations.md) and
+[seeding](docs/database-seeding.md) runbooks cover reproducible schema history, idempotent data
+initialization, testing, and production safeguards. Commands such as `flask db upgrade` and
+`flask seed reference` are unavailable until a team implements and registers the documented
+optional integration.
 
 ## Brand note
 

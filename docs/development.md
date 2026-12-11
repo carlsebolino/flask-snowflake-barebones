@@ -119,4 +119,5 @@ A pull request is ready when:
 
 - [Project files in plain language](project-files.md)
 - [Architecture and scaling](architecture.md)
+- [Backend development with Flask and SQLAlchemy](backend-development.md)
 - [Interface style guide](style-guide.md)
