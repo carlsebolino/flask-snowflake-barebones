@@ -80,15 +80,13 @@ repository-wide instructions here without supporting agent instruction files.
 - Before proposing completion, run `ruff check .`, `ruff format --check .`, both djLint checks,
   `pytest --cov=app`, and `npm run check`.
 - Format Python with Ruff, Jinja with djLint, and JS/SCSS/JSON/Markdown/YAML with Prettier.
-- Keep the Azure promotion model unchanged: only `dev` builds and publishes the deployment ZIP, then
-  deploys it to the `staging` App Service slot. `main` reruns Quality and swaps that staging slot into
-  production without rebuilding. Before every swap, require staging's swappable deployment marker to
-  match the reviewed `main` Git tree exactly. Pull requests and required validation apply to both
-  branches.
+- Keep Azure deployment automatic and limited to the `staging` slot. A successful `dev` CI run
+  publishes one deployment ZIP and deploys it. Runs on `main` and pull-request validation run
+  Quality only.
 - Treat database release work as a separately controlled operation. Never execute destructive
   database actions, production migrations, or production seeders without explicit authorization;
   never assume access to Azure DevOps, App Service, secrets, or deployed databases. Preserve
-  build-once promotion, use backward-compatible expand-and-contract changes, prevent concurrent
+  the staging artifact flow, use backward-compatible expand-and-contract changes, prevent concurrent
   migration runs, and document required manual configuration, assumptions, rollback limits, and
   recovery steps.
 - Keep Web App and resource-group names in the `flask-app-shared` variable group and secrets in App

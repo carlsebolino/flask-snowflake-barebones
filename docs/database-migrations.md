@@ -202,9 +202,9 @@ validate, then add the final constraint or remove the old column in a later rele
 
 ## Production release procedure
 
-The repository's application pipeline builds once on `dev`, deploys to the staging slot, and swaps
-that reviewed artifact after `main` verification. Preserve that flow, but execute database changes
-as an explicitly controlled release action.
+The current application pipeline builds and deploys to staging after successful `dev` CI. If the
+team adds a production release workflow, execute production database changes as a controlled release
+action within that workflow.
 
 Before production:
 

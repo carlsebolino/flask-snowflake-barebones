@@ -47,7 +47,7 @@ stages:
                 echo "Pull requests to main must come from dev."
                 exit 1
               fi
-            displayName: Enforce dev to main promotion
+            displayName: Require dev as the source for main pull requests
             env:
               PR_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
               PR_TARGET_BRANCH: $(System.PullRequest.TargetBranch)
@@ -87,11 +87,11 @@ stages:
   - stage: Package
     displayName: Build dev deployment artifact
     dependsOn: Quality
-    # Only dev creates the deployable ZIP. Main promotes the same code by slot swap.
+    # A CI run after a merge to dev creates the staging ZIP.
     condition: >-
       and(
         succeeded(),
-        ne(variables['Build.Reason'], 'PullRequest'),
+        in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'),
         eq(variables['Build.SourceBranch'], 'refs/heads/dev')
       )
     jobs:
@@ -142,7 +142,7 @@ stages:
     condition: >-
       and(
         succeeded(),
-        ne(variables['Build.Reason'], 'PullRequest'),
+        in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'),
         eq(variables['Build.SourceBranch'], 'refs/heads/dev')
       )
     jobs:
@@ -153,9 +153,6 @@ stages:
           runOnce:
             deploy:
               steps:
-                - checkout: self
-                  fetchDepth: 1
-
                 - download: current
                   artifact: $(artifactName)
 
@@ -171,103 +168,3 @@ stages:
                     package: $(Pipeline.Workspace)/$(artifactName)/$(artifactName).zip
                     startUpCommand: >-
                       gunicorn --bind=0.0.0.0:8000 --workers=2 --timeout=120 main:app
-
-                - task: AzureCLI@2
-                  displayName: Record deployed Git revision on staging
-                  inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
-                    scriptType: bash
-                    scriptLocation: inlineScript
-                    inlineScript: |
-                      set -euo pipefail
-                      read -r deployed_tree < <(git rev-parse 'HEAD^{tree}')
-                      az webapp config appsettings set \
-                        --name "$AZURE_WEB_APP_NAME" \
-                        --resource-group "$AZURE_RESOURCE_GROUP" \
-                        --slot staging \
-                        --settings \
-                          DEPLOYED_GIT_COMMIT="$BUILD_SOURCE_VERSION" \
-                          DEPLOYED_GIT_TREE="$deployed_tree" \
-                        --output none
-                  env:
-                    AZURE_WEB_APP_NAME: $(azureWebAppName)
-                    AZURE_RESOURCE_GROUP: $(azureResourceGroup)
-                    BUILD_SOURCE_VERSION: $(Build.SourceVersion)
-
-  - stage: PromoteProduction
-    displayName: Swap verified staging slot to production
-    # Main runs the full Quality stage but never rebuilds the deployment artifact.
-    dependsOn: Quality
-    condition: >-
-      and(
-        succeeded(),
-        ne(variables['Build.Reason'], 'PullRequest'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    jobs:
-      - job: VerifyStagingRevision
-        displayName: Verify staging contains the reviewed code
-        steps:
-          - checkout: self
-            fetchDepth: 1
-
-          - task: AzureCLI@2
-            displayName: Compare staging and main Git trees
-            inputs:
-              azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
-              scriptType: bash
-              scriptLocation: inlineScript
-              inlineScript: |
-                set -euo pipefail
-                read -r reviewed_tree < <(git rev-parse 'HEAD^{tree}')
-                staged_tree=""
-                staged_commit=""
-                read -r staged_tree < <(az webapp config appsettings list \
-                  --name "$AZURE_WEB_APP_NAME" \
-                  --resource-group "$AZURE_RESOURCE_GROUP" \
-                  --slot staging \
-                  --query "[?name=='DEPLOYED_GIT_TREE'].value | [0]" \
-                  --output tsv) || true
-                read -r staged_commit < <(az webapp config appsettings list \
-                  --name "$AZURE_WEB_APP_NAME" \
-                  --resource-group "$AZURE_RESOURCE_GROUP" \
-                  --slot staging \
-                  --query "[?name=='DEPLOYED_GIT_COMMIT'].value | [0]" \
-                  --output tsv) || true
-
-                if [[ -z "$staged_tree" || "$staged_tree" == "null" ]]; then
-                  echo "Staging has no deployment revision marker. Deploy dev successfully first."
-                  exit 1
-                fi
-
-                if [[ "$staged_tree" != "$reviewed_tree" ]]; then
-                  echo "Staging does not contain the Git tree reviewed on main."
-                  echo "Staging commit: ${staged_commit:-unknown}"
-                  echo "Deploy the current dev branch to staging, verify it, then promote again."
-                  exit 1
-                fi
-
-                echo "Staging commit ${staged_commit:-unknown} matches the reviewed main tree."
-            env:
-              AZURE_WEB_APP_NAME: $(azureWebAppName)
-              AZURE_RESOURCE_GROUP: $(azureResourceGroup)
-
-      - deployment: SwapProduction
-        displayName: Promote staging to production
-        dependsOn: VerifyStagingRevision
-        environment: flask-production
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - download: none
-
-                - task: AzureAppServiceManage@0
-                  displayName: Swap staging slot with production
-                  inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
-                    Action: Swap Slots
-                    WebAppName: $(azureWebAppName)
-                    ResourceGroupName: $(azureResourceGroup)
-                    SourceSlot: staging
-                    SwapWithProduction: true

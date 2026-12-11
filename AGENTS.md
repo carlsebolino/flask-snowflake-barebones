@@ -90,8 +90,8 @@ generated locally.
   instead of an HTML sign-in redirect. Add tests for anonymous, allowed, and denied paths whenever a
   route's required permissions change.
 - Keep logout as a CSRF-protected POST and keep post-login redirects on safe local paths.
-- Keep the single-artifact Azure model, and never swap production until staging's recorded Git tree
-  exactly matches the reviewed `main` tree.
+- Keep Azure deployment automatic and limited to the `staging` slot after successful `dev` CI.
+  Preserve Quality on `main` and on pull requests to both branches.
 - Edit source assets under `frontend/src`; Vite owns the generated production assets.
 - Follow `docs/style-guide.md`. Do not add decorative accent borders or proprietary font files.
 
